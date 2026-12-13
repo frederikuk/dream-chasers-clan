@@ -10,9 +10,7 @@ package cc.dreamchasers.clan;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import java.util.ArrayDeque;
 import java.util.Arrays;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -20,76 +18,53 @@ import org.junit.Test;
 
 public class EnableAllTest
 {
-	private static final String ALL = DreamChasersClanConfig.ENABLE_ALL_KEY;
+	private static final String OLD_SETTING = DreamChasersClanConfig.ENABLE_ALL_KEY;
 
-	/**
-	 * A stand-in for ConfigManager: each change that really changes a value
-	 * raises ConfigChanged, handled by EnableAll.onChanged. {@code sync}: the
-	 * event is handled inside setConfiguration (nested); otherwise queued and
-	 * handled after, as a later dispatch would.
-	 */
-	private static final class Settings
+	/** What the plugin does with the settings, in miniature: the stored values and the stored seen keys. */
+	private static final class Member
 	{
 		final Map<String, Boolean> values = new HashMap<>();
-		final boolean sync;
-		final Deque<String> queue = new ArrayDeque<>();
-		int events;
-		int connects;
-		int depth;
-		boolean signedIn = true;
+		String seen = "";
 
-		Settings(boolean sync)
-		{
-			this.sync = sync;
-		}
-
-		boolean get(String key)
+		boolean on(String key)
 		{
 			return values.getOrDefault(key, false);
 		}
 
-		/** What a member (or the plugin) does: change one value. */
-		void set(String key, boolean on)
+		boolean offered()
 		{
-			if (get(key) == on)
+			if (EnableAll.allOn(this::on))
 			{
-				return;     // ConfigManager raises nothing for an unchanged value
+				seen = EnableAll.seenAll();
 			}
-			values.put(key, on);
-			if (sync)
-			{
-				dispatch(key);
-			}
-			else
-			{
-				queue.add(key);
-			}
+			return EnableAll.offered(this::on, EnableAll.parseSeen(seen));
 		}
 
-		void dispatch(String key)
+		/** The card's Enable button, as the plugin runs it. */
+		void enable()
 		{
-			events++;
-			assertTrue("runaway ConfigChanged loop", events < 100 && ++depth < 20);
-			if (EnableAll.onChanged(key, this::get, this::set, signedIn))
-			{
-				connects++;
-			}
-			depth--;
+			EnableAll.setAll(values::put, true);
+			seen = EnableAll.seenAll();
 		}
 
-		/** Delivers queued events until none are left. */
-		void drain()
+		/** The card's Not now. */
+		void dismiss()
 		{
-			while (!queue.isEmpty())
-			{
-				dispatch(queue.poll());
-			}
+			seen = EnableAll.seenAll();
 		}
+	}
 
-		boolean allFeatures(boolean on)
+	/** Pretends an update added a feature: every current key is seen except the new one, which is off. */
+	private static Member afterUpdate(boolean newFeatureOn)
+	{
+		Member m = new Member();
+		m.seen = String.join(",", EnableAll.keys().subList(0, EnableAll.keys().size() - 1));
+		for (String k : EnableAll.keys().subList(0, EnableAll.keys().size() - 1))
 		{
-			return EnableAll.FEATURES.stream().allMatch(f -> get(f.getKey()) == on);
+			m.values.put(k, false);
 		}
+		m.values.put(EnableAll.keys().get(EnableAll.keys().size() - 1), newFeatureOn);
+		return m;
 	}
 
 	@Test
@@ -97,126 +72,101 @@ public class EnableAllTest
 	{
 		Map<String, Boolean> config = new HashMap<>();
 		EnableAll.setAll(config::put, true);
-		assertEquals(new HashSet<>(Arrays.asList("connect", "postPbs", "postLoot", "clanSplash", "tilePacks", "joinLive",
-			"shareRaidStats", "liveCompetitionKc")), config.keySet());
+		assertEquals(new HashSet<>(Arrays.asList("connect", "postPbs", "postLoot", "liveCompetitionKc", "clanSplash", "tilePacks", "joinLive",
+			"shareRaidStats")), config.keySet());
 		assertTrue(EnableAll.allOn(k -> config.getOrDefault(k, false)));
 		// never the token, the stream consent or the splash opt-in (set only by an upload)
 		assertFalse(config.containsKey(DreamChasersClanConfig.TOKEN_KEY));
 		assertFalse(config.containsKey(DreamChasersClanConfig.SPLASH_OPTED_IN_KEY));
-		assertFalse(EnableAll.isFeatureKey(ALL));
+		assertFalse(EnableAll.isFeatureKey(OLD_SETTING));
+		assertFalse(EnableAll.isFeatureKey(DreamChasersClanConfig.ENABLE_ALL_SEEN_KEY));
 	}
 
 	@Test
-	public void tickOnUntickOffByHandUntickNoLoopSync()
+	public void cardShowsOnANewInstall()
 	{
-		run(new Settings(true));
+		Member m = new Member();
+		assertTrue(m.offered());
 	}
 
 	@Test
-	public void sameWhenConfigChangedComesLater()
+	public void cardHidesAfterEnable()
 	{
-		run(new Settings(false));
-	}
-
-	private static void run(Settings s)
-	{
-		// tick: all eight on, and Connect is asked for once
-		s.set(ALL, true);
-		s.drain();
-		assertTrue(s.allFeatures(true));
-		assertEquals(1, s.connects);
-
-		// one turned off by hand: "Enable everything" unticks, the other seven stay on
-		s.set(DreamChasersClanConfig.PBS_KEY, false);
-		s.drain();
-		assertFalse(s.get(ALL));
-		assertFalse(s.get(DreamChasersClanConfig.PBS_KEY));
-		assertEquals(7, EnableAll.FEATURES.stream().filter(f -> s.get(f.getKey())).count());
-
-		// tick again: back to all on
-		s.set(ALL, true);
-		s.drain();
-		assertTrue(s.allFeatures(true));
-
-		// the member unticks it: all off
-		s.set(ALL, false);
-		s.drain();
-		assertTrue(s.allFeatures(false));
-		assertFalse(s.get(ALL));
-		assertEquals(2, s.connects);
-		assertTrue("a bounded number of events", s.events < 40);
-
-		// turning all eight on by hand ticks it, once the last one goes on (not before)
-		for (EnableAll.Feature f : EnableAll.FEATURES)
-		{
-			assertFalse("not while one is still off", s.get(ALL));
-			s.set(f.getKey(), true);
-			s.drain();
-		}
-		assertTrue(s.get(ALL));
-		assertTrue(s.allFeatures(true));
-		assertTrue("a bounded number of events", s.events < 60);
-
-		// and turning one off again unticks it, leaving the others on
-		s.set(DreamChasersClanConfig.LOOT_KEY, false);
-		s.drain();
-		assertFalse(s.get(ALL));
-		assertEquals(7, EnableAll.FEATURES.stream().filter(f -> s.get(f.getKey())).count());
+		Member m = new Member();
+		m.enable();
+		assertTrue(EnableAll.allOn(m::on));
+		assertFalse(m.offered());
 	}
 
 	@Test
-	public void allOnByHandWhileSignedOutDoesNotTickIt()
+	public void cardHidesAfterDismissAndStaysHiddenWhenFeaturesAreTurnedOffByHand()
 	{
-		for (boolean sync : new boolean[]{true, false})
-		{
-			Settings s = new Settings(sync);
-			s.signedIn = false;
-			for (EnableAll.Feature f : EnableAll.FEATURES)
-			{
-				s.set(f.getKey(), true);
-			}
-			s.drain();
-			assertFalse(s.get(ALL));
-			assertTrue(s.allFeatures(true));
-		}
+		Member m = new Member();
+		m.dismiss();
+		assertFalse(m.offered());
+		assertTrue("dismissing turns nothing on", EnableAll.FEATURES.stream().noneMatch(f -> m.on(f.getKey())));
+		m.values.put(DreamChasersClanConfig.PBS_KEY, true);
+		m.values.put(DreamChasersClanConfig.PBS_KEY, false);
+		assertFalse(m.offered());
 	}
 
 	@Test
-	public void tickedWhileSignedOutKeepsFeaturesTickedByHand()
+	public void cardComesBackWhenAnUpdateAddsAFeatureThatIsOff()
 	{
-		for (boolean sync : new boolean[]{true, false})
-		{
-			Settings s = new Settings(sync);
-			s.signedIn = false;
-			for (EnableAll.Feature f : EnableAll.FEATURES)
-			{
-				s.set(f.getKey(), true);
-			}
-			s.drain();
-			s.set(ALL, true);
-			s.drain();
-			assertFalse("it unticks itself", s.get(ALL));
-			assertTrue("and leaves the eight the member ticked on", s.allFeatures(true));
-		}
+		Member m = afterUpdate(false);
+		assertTrue(m.offered());
+		m.dismiss();
+		assertFalse("and is gone again once dismissed", m.offered());
 	}
 
 	@Test
-	public void ignoredWhileSignedOut()
+	public void cardStaysHiddenWhenTheNewFeatureIsAlreadyOn()
 	{
-		for (boolean sync : new boolean[]{true, false})
-		{
-			Settings s = new Settings(sync);
-			s.signedIn = false;
-			s.set(ALL, true);
-			s.drain();
-			assertFalse("it unticks itself", s.get(ALL));
-			assertTrue("and turns nothing on", s.allFeatures(false));
-			assertEquals(0, s.connects);
-			s.signedIn = true;
-			s.set(ALL, true);
-			s.drain();
-			assertTrue("once signed in it works", s.allFeatures(true));
-		}
+		assertFalse(afterUpdate(true).offered());
+	}
+
+	@Test
+	public void allFeaturesOnCountsAsSeen()
+	{
+		Member m = new Member();
+		EnableAll.setAll(m.values::put, true);
+		assertFalse(m.offered());
+		assertEquals(EnableAll.parseSeen(EnableAll.seenAll()), EnableAll.parseSeen(m.seen));
+		// one turned off by hand later is not news
+		m.values.put(DreamChasersClanConfig.LOOT_KEY, false);
+		assertFalse(m.offered());
+	}
+
+	@Test
+	public void enableTurnsEverythingOnEvenWhenTheOldSettingWasTicked()
+	{
+		Member m = afterUpdate(false);
+		m.values.put(OLD_SETTING, true);     // stale: ticked before the new feature existed
+		m.enable();
+		assertTrue(EnableAll.FEATURES.stream().allMatch(f -> m.on(f.getKey())));
+		assertFalse(m.offered());
+	}
+
+	@Test
+	public void offLabelsListOnlyTheFeaturesThatAreOff()
+	{
+		Member m = new Member();
+		assertEquals(Arrays.asList("Connect", "PBs", "Collection log", "Live KC and XP", "Splash", "Tile packs", "DRM Live", "Raid stats"),
+			EnableAll.offLabels(m::on));
+		m.values.put(DreamChasersClanConfig.PBS_KEY, true);
+		m.values.put(DreamChasersClanConfig.LIVE_KEY, true);
+		assertEquals(Arrays.asList("Connect", "Collection log", "Live KC and XP", "Splash", "Tile packs", "Raid stats"), EnableAll.offLabels(m::on));
+		EnableAll.setAll(m.values::put, true);
+		assertTrue(EnableAll.offLabels(m::on).isEmpty());
+	}
+
+	@Test
+	public void seenKeysRoundTrip()
+	{
+		assertTrue(EnableAll.parseSeen("").isEmpty());
+		assertTrue(EnableAll.parseSeen(null).isEmpty());
+		assertEquals(new HashSet<>(EnableAll.keys()), EnableAll.parseSeen(EnableAll.seenAll()));
+		assertEquals(new HashSet<>(Arrays.asList("a", "b")), EnableAll.parseSeen(" a, b ,,"));
 	}
 
 	@Test
@@ -225,7 +175,7 @@ public class EnableAllTest
 		DreamChasersClanConfig defaults = new DreamChasersClanConfig()
 		{
 		};
-		assertFalse(defaults.enableEverything());
+		assertEquals("", defaults.enableAllSeen());
 		assertFalse(defaults.connect());
 		assertFalse(defaults.postPbs());
 		assertFalse(defaults.postLoot());
@@ -235,8 +185,31 @@ public class EnableAllTest
 		assertFalse(defaults.shareRaidStats());
 		assertFalse(defaults.liveCompetitionKc());
 		assertEquals(8, EnableAll.FEATURES.size());
-		assertTrue(EnableAll.isFeatureKey("liveCompetitionKc"));
 		assertTrue(EnableAll.isFeatureKey("postLoot"));
 		assertFalse(EnableAll.isFeatureKey("showSidebar"));
+	}
+
+	/**
+	 * Every on/off setting a member can see is switched by "Enable everything",
+	 * except the sidebar button (not a server feature, on
+	 * by default) and the officer roster sync (officers only, left alone on purpose). A new setting fails this until it is added to FEATURES.
+	 */
+	@Test
+	public void everyVisibleSettingIsCovered()
+	{
+		java.util.Set<String> visible = new HashSet<>();
+		for (java.lang.reflect.Method m : DreamChasersClanConfig.class.getDeclaredMethods())
+		{
+			net.runelite.client.config.ConfigItem item = m.getAnnotation(net.runelite.client.config.ConfigItem.class);
+			if (item != null && !item.hidden() && m.getReturnType() == boolean.class)
+			{
+				visible.add(item.keyName());
+			}
+		}
+		visible.remove("showSidebar");
+		visible.remove("officerRosterSync");     // officers only; Enable everything leaves it alone on purpose
+		java.util.Set<String> covered = new HashSet<>();
+		EnableAll.FEATURES.forEach(f -> covered.add(f.getKey()));
+		assertEquals(visible, covered);
 	}
 }

@@ -27,7 +27,10 @@ public interface DreamChasersClanConfig extends Config
 	String LIVE_KC_KEY = "liveCompetitionKc";
 	String RAID_KEY = "shareRaidStats";
 	String TILES_KEY = "tilePacks";
+	/** The old "Enable everything" tick, removed from the menu; cleared once at start-up. */
 	String ENABLE_ALL_KEY = "enableEverything";
+	/** The feature keys the Enable everything card has already shown, comma-separated. */
+	String ENABLE_ALL_SEEN_KEY = "enableAllSeen";
 	String ROSTER_KEY = "officerRosterSync";
 	/** When old PBs were last sent: "date|rsn|hash" (once a day at most). */
 	String PB_BACKFILL_KEY = "pbBackfillSent";
@@ -75,23 +78,6 @@ public interface DreamChasersClanConfig extends Config
 		position = 4
 	)
 	String LIVE_SECTION = "sectionLivestream";
-
-	@ConfigItem(
-		keyName = ENABLE_ALL_KEY,
-		name = "Enable everything",
-		description = TIP + "Sign in first (tick Connect to dream-chasers.cc above, or use the player menu at the top right of the Dream Chasers panel); until you're signed in it turns itself straight back off and the panel says why. "
-			+ "Then it turns on every Dream Chasers feature below: Post personal bests, Post collection log, "
-			+ "Live competition KC and XP, Clan splash, Clan tile packs, Join DRM Live and Share raid stats. Ticking it also turns Connect back on if you'd turned it off; untick to turn them all off, Connect included. It ticks itself once you have turned every one of them on. "
-			+ "RuneLite only shows the new ticks once you close and reopen these settings. "
-			+ "It never agrees to the DRM Live stream consent or sends your character's model; those stay their own buttons" + TIP_END,
-		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
-		section = CONNECT_SECTION,
-		position = 1
-	)
-	default boolean enableEverything()
-	{
-		return false;
-	}
 
 	@ConfigItem(
 		keyName = CONNECT_KEY,
@@ -261,6 +247,17 @@ public interface DreamChasersClanConfig extends Config
 		secret = true
 	)
 	default String siteToken()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = ENABLE_ALL_SEEN_KEY,
+		name = "",
+		description = "",
+		hidden = true
+	)
+	default String enableAllSeen()
 	{
 		return "";
 	}

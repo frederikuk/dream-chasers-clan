@@ -42,17 +42,15 @@ Every setting below that talks to dream-chasers.cc is off until you turn it on.
 RuneLite shows them in five sections: Connect, Appearance, Data, PvM and
 Livestream.
 Sign in first: tick **Connect to dream-chasers.cc**, the first setting (see
-Sign in, below). Once you're signed in, the panel
-offers **Enable everything** (with the IP-address warning next to it), and the
-second setting does the same. It switches on Post personal bests, Post
-collection log, Live competition KC and XP, Clan splash, Clan tile packs, Join DRM Live and Share raid
-stats. Before you're signed in it does nothing: the setting unticks itself and
-the panel's status line says why. It
-never agrees to the DRM Live stream consent or sends your character's model;
-those stay their own buttons. Untick it to turn them all off again. Turn one
-feature off by hand and it unticks itself, leaving the others as they are;
-turn all of them on by hand and it ticks itself. RuneLite's settings show these
-changes once you close and reopen them.
+Sign in, below). Once you're signed in, the panel offers an **Enable everything**
+card (with the IP-address warning next to it, and a list of what is off) when
+there is a feature you haven't been shown yet: on a new install, and again
+after an update adds one. It switches on Connect, Post personal bests, Post
+collection log, Live competition KC and XP, Clan splash, Clan tile packs, Join
+DRM Live and Share raid stats. **Not now** hides it until the next such update.
+It never agrees to the DRM Live stream consent or sends your character's model;
+those stay their own buttons. There is no settings item for it: turn features
+off by hand in the settings and the card stays away.
 
 - **Connect to dream-chasers.cc** (off by default). Nothing is fetched until you
   turn this on; the panel never turns it on by itself. As with every plugin

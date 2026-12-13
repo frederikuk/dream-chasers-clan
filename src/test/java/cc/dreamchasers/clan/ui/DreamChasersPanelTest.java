@@ -151,6 +151,12 @@ public class DreamChasersPanelTest
 		{
 			log.add("enableAll");
 		}
+
+		@Override
+		public void dismissEnableAll()
+		{
+			log.add("dismissEnableAll");
+		}
 	}
 
 	private static <T> ApiResult<T> ok(String fixture, Class<T> type)
@@ -752,11 +758,8 @@ public class DreamChasersPanelTest
 	public void theStatusLineKeepsItsPriorities() throws Exception
 	{
 		DreamChasersPanel panel = newPanel(new Calls());
-		panel.setEnableAllRefused(true);
 		flush();
-		assertTrue("refused beats Connect off", statusText(panel).contains(DreamChasersPanel.ENABLE_ALL_REFUSED));
-		assertFalse(statusText(panel).contains(DreamChasersPanel.CONNECT_OFF));
-		assertTrue(DreamChasersPanel.ENABLE_ALL_REFUSED.contains("Sign in from the menu at the top right"));
+		assertTrue("Connect off says so", statusText(panel).contains(DreamChasersPanel.CONNECT_OFF));
 
 		panel.verifyDone("Turn on Connect to dream-chasers.cc in the plugin settings first", true);
 		flush();
@@ -767,12 +770,12 @@ public class DreamChasersPanelTest
 		assertTrue("the wait beats everything", statusText(panel).contains("AB12"));
 		panel.verifyDone(null, false);
 		flush();
-		assertTrue("back to the refusal", statusText(panel).contains("turned itself off"));
+		assertFalse("the wait is over", statusText(panel).contains("AB12"));
 
 		panel.setSignedInAs("Tadeko");
 		panel.showCompetition(new ApiResult<>(ApiResult.Status.ERROR, null, null, "down"));
 		flush();
-		assertTrue("signing in clears the refusal; the refresh failure is last", statusText(panel).contains("Couldn't refresh just now"));
+		assertTrue("the refresh failure is last", statusText(panel).contains("Couldn't refresh just now"));
 		panel.setConnected(false);
 		flush();
 		assertEquals("signed in with Connect off: nothing to say", "", statusText(panel));
@@ -865,9 +868,6 @@ public class DreamChasersPanelTest
 		assertTrue(statusText(panel), statusText(panel).contains("Your sign-in was revoked by an officer."));
 		assertEquals(Brand.WARN, ((JLabel) named(panel, "status")).getForeground());
 
-		panel.setEnableAllRefused(true);
-		flush();
-		assertTrue("Enable everything's refusal comes first", statusText(panel).contains(DreamChasersPanel.ENABLE_ALL_REFUSED));
 		panel.setSignedInAs("Tadeko");
 		panel.showEvents(new ApiResult<>(ApiResult.Status.OK, new EventsResponse(), NOW, null));
 		flush();
@@ -1060,24 +1060,36 @@ public class DreamChasersPanelTest
 	}
 
 	@Test
-	public void enableEverythingOnlyAfterSignIn() throws Exception
+	public void enableEverythingCardOnlyAfterSignInAndOnlyWhenOffered() throws Exception
 	{
 		Calls calls = new Calls();
 		DreamChasersPanel panel = newPanel(calls);
 		panel.setConnected(true);
-		panel.setAllOn(false);
+		panel.setEnableAllOffered(true, java.util.Arrays.asList("Connect", "PBs", "Collection log", "Live KC and XP", "Splash", "Tile packs", "DRM Live", "Raid stats"));
 		flush();
-		assertFalse("hidden before sign-in", allText(panel).contains("[Enable everything]") && visibleButton(panel, "Enable everything"));
+		assertFalse("hidden before sign-in", visibleButton(panel, "Enable everything"));
 		panel.setSignedInAs("Maho z h");
 		flush();
 		assertTrue("appears after sign-in", visibleButton(panel, "Enable everything"));
+		assertTrue("with a dismiss", visibleButton(panel, "Not now"));
 		assertTrue(allText(panel).contains("3rd-party server"));
+		assertTrue(allText(panel).contains("<b>Off:</b> Connect, PBs, Collection log, Live KC and XP, Splash, Tile packs, DRM Live, Raid stats. Not the stream consent or your model."));
+		// a feature toggled while the card shows: the list follows
+		panel.setEnableAllOffered(true, java.util.Arrays.asList("Splash", "Raid stats"));
+		flush();
+		assertTrue(allText(panel).contains("<b>Off:</b> Splash, Raid stats. Not"));
+		assertFalse(allText(panel).contains("PBs"));
 		click(panel, "Enable everything");
 		assertEquals("enableAll", calls.log.get(calls.log.size() - 1));
-		panel.setAllOn(true);
+		panel.setEnableAllOffered(false, java.util.Collections.<String>emptyList());
 		flush();
-		assertFalse("hidden once everything is on", visibleButton(panel, "Enable everything"));
-		panel.setAllOn(false);
+		assertFalse("hidden once the plugin says so", visibleButton(panel, "Enable everything"));
+		panel.setEnableAllOffered(true, java.util.Arrays.asList("Tile packs"));
+		flush();
+		assertTrue("shown again for a later feature", visibleButton(panel, "Enable everything"));
+		click(panel, "Not now");
+		assertEquals("dismissEnableAll", calls.log.get(calls.log.size() - 1));
+		panel.setEnableAllOffered(true, java.util.Arrays.asList("Tile packs"));
 		panel.setSignedInAs(null);
 		flush();
 		assertFalse("hidden again after sign-out", visibleButton(panel, "Enable everything"));

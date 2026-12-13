@@ -76,9 +76,6 @@ public class DreamChasersPanel extends PluginPanel
 	private static final int STANDINGS_SHOWN = 10;
 	private static final int FIRSTS_SHOWN = 8;
 	private static final int UPCOMING_SHOWN = 6;
-	/** "Enable everything" was ticked before signing in, so it turned itself off. */
-	static final String ENABLE_ALL_REFUSED = "<b>Enable everything</b> needs you signed in first, so it turned itself off. "
-		+ "Sign in from the menu at the top right, then close and reopen the settings and tick it again.";
 	/** The status line while Connect is off and nobody is signed in. */
 	static final String CONNECT_OFF = "Turn on Connect to dream-chasers.cc in the plugin settings.";
 	/** Used when the live server sends no steps of its own. */
@@ -150,8 +147,13 @@ public class DreamChasersPanel extends PluginPanel
 		/** Clan splash: leave the pool; the site deletes the model and splash. */
 		void removeMe();
 
-		/** The "Enable everything" line (shown only once signed in): ticks that setting. */
+		/** The "Enable everything" card (shown only once signed in): switches every feature on. */
 		default void enableAll()
+		{
+		}
+
+		/** The card's "Not now": hide it until an update adds a feature. */
+		default void dismissEnableAll()
 		{
 		}
 
@@ -188,8 +190,10 @@ public class DreamChasersPanel extends PluginPanel
 	private final Timer ticker;
 
 	private boolean connected;
-	/** Every feature setting is on (then the Enable everything line hides). */
-	private boolean allOn;
+	/** A feature is off that the member has not been shown yet (the Enable everything card shows). */
+	private boolean enableAllOffered;
+	/** Short names of the features that are off, listed on the card. */
+	private List<String> enableAllOff = List.of();
 	private String signedInAs;
 	private ApiResult<EventsResponse> eventsResult;
 	private ApiResult<CompetitionResponse> competitionResult;
@@ -215,8 +219,6 @@ public class DreamChasersPanel extends PluginPanel
 	 * the menu offers Verify again.
 	 */
 	private String notVerified;
-	/** "Enable everything" was ticked before signing in (so it unticked itself): the status line says why. */
-	private boolean enableAllRefused;
 	/** Sections the member folded (by key); only their title row shows. */
 	private final Set<String> collapsed = new LinkedHashSet<>();
 	/** A sign-in, verify or code is on its way to the site: no second one from the menu. */
@@ -359,11 +361,13 @@ public class DreamChasersPanel extends PluginPanel
 		});
 	}
 
-	public void setAllOn(boolean allOn)
+	public void setEnableAllOffered(boolean offered, List<String> off)
 	{
+		List<String> copy = List.copyOf(off);
 		onEdt(() ->
 		{
-			this.allOn = allOn;
+			this.enableAllOffered = offered;
+			this.enableAllOff = copy;
 			renderEverything();
 		});
 	}
@@ -374,10 +378,6 @@ public class DreamChasersPanel extends PluginPanel
 		{
 			boolean wasSignedIn = signedInAs != null;
 			signedInAs = name == null || name.isEmpty() ? null : name;
-			if (signedInAs != null)
-			{
-				enableAllRefused = false;
-			}
 			if (wasSignedIn && signedInAs == null)
 			{
 				clearVerifyMessage();     // signed out: the last verify's answer goes with it
@@ -540,16 +540,6 @@ public class DreamChasersPanel extends PluginPanel
 		onEdt(() ->
 		{
 			rosterOn = on;
-		});
-	}
-
-	/** "Enable everything" was ticked before signing in; cleared by signing in. */
-	public void setEnableAllRefused(boolean refused)
-	{
-		onEdt(() ->
-		{
-			enableAllRefused = refused;
-			renderStatus();
 		});
 	}
 
@@ -1101,12 +1091,6 @@ public class DreamChasersPanel extends PluginPanel
 			status.setText(html(esc(verifyMessage)));
 			return;
 		}
-		if (enableAllRefused)
-		{
-			status.setForeground(Brand.GOLD);
-			status.setText(html(ENABLE_ALL_REFUSED));
-			return;
-		}
 		String revoked = signedOutReason();
 		if (revoked != null)
 		{
@@ -1288,21 +1272,22 @@ public class DreamChasersPanel extends PluginPanel
 	}
 
 	/**
-	 * "Enable everything", only once signed in and only while something is
-	 * off. It ticks the setting of the same name.
+	 * "Enable everything", only once signed in and only while a feature is off
+	 * that the member has not been shown yet (a new install, or an update that
+	 * added one). Enable switches every feature on; "Not now" just hides it.
 	 */
 	private void renderEverything()
 	{
 		everything.removeAll();
-		everything.setVisible(signedInAs != null && !allOn);
-		if (signedInAs != null && !allOn)
+		everything.setVisible(signedInAs != null && enableAllOffered);
+		if (signedInAs != null && enableAllOffered)
 		{
-			everything.add(text("Turn on every Dream Chasers feature (and Connect, if it's off): PBs, collection log, clan splash, tile packs, "
-				+ "DRM Live and raid stats. It doesn't agree to the stream consent or send your model.", Brand.TEXT));
+			everything.add(text("<b>Off:</b> " + esc(String.join(", ", enableAllOff)) + ". Not the stream consent or your model.", Brand.TEXT));
 			everything.add(text("These submit your IP address to a 3rd-party server not controlled or verified by "
 				+ "RuneLite developers.", Brand.WARN));
 			JPanel b = row();
-			b.add(button("Enable everything", listener::enableAll));
+			b.add(primary("Enable everything", listener::enableAll));
+			b.add(button("Not now", listener::dismissEnableAll));
 			everything.add(b);
 		}
 		done(everything);

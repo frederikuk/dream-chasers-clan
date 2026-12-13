@@ -328,7 +328,9 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		joinFlow = new JoinFlow(api, () -> ownClan, VERSION);
 		verifyFlow = new VerifyFlow(api, executor, Clock.systemUTC(), url -> safeLinks.open(url, safeLinks.site()),
 			() -> ownClan, VERSION);
-		panel.setAllOn(EnableAll.allOn(this::featureOn));
+		// The old menu tick is gone; its stale value is ignored, and cleared here.
+		configManager.unsetConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.ENABLE_ALL_KEY);
+		refreshEnableAll();
 		// Only refreshes what is stale, and only while the panel is open. With Connect on, startUp
 		// and turning Connect on fetch once, and a login with collection log posting on fetches
 		// the Hall of Fame for the big-drop threshold.
@@ -1848,18 +1850,9 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		{
 			return;
 		}
-		// "Enable everything": on switches the eight features on, off switches them
-		// off; one turned off by hand unticks it. It only flips settings: it never
-		// opens the browser. Not signed in? Ticking Connect (or the player menu) signs in.
-		boolean signedIn = signedInName() != null;
-		if (DreamChasersClanConfig.ENABLE_ALL_KEY.equals(event.getKey()) && featureOn(event.getKey()) && !signedIn)
-		{
-			panel.setEnableAllRefused(true);     // it unticks itself below: the panel's status line says why
-		}
-		EnableAll.onChanged(event.getKey(), this::featureOn, this::setFeature, signedIn);
 		if (EnableAll.isFeatureKey(event.getKey()))
 		{
-			panel.setAllOn(EnableAll.allOn(this::featureOn));
+			refreshEnableAll();
 		}
 		switch (event.getKey())
 		{
@@ -1926,7 +1919,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		}
 	}
 
-	// ---- Enable everything (a setting) ----
+	// ---- Enable everything (the panel card) ----
 
 	private boolean featureOn(String key)
 	{
@@ -1938,14 +1931,48 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		configManager.setConfiguration(DreamChasersClanConfig.GROUP, key, on);
 	}
 
-	/** The panel's "Enable everything" line (signed in only): ticks the same setting. */
+	private void markEnableAllSeen()
+	{
+		configManager.setConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.ENABLE_ALL_SEEN_KEY, EnableAll.seenAll());
+	}
+
+	/**
+	 * Shows the card while a feature is off that the member has not been shown.
+	 * With every feature on there is nothing to offer, so they count as seen.
+	 */
+	private void refreshEnableAll()
+	{
+		if (panel == null)
+		{
+			return;
+		}
+		if (EnableAll.allOn(this::featureOn))
+		{
+			markEnableAllSeen();
+		}
+		panel.setEnableAllOffered(EnableAll.offered(this::featureOn,
+			EnableAll.parseSeen(configManager.getConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.ENABLE_ALL_SEEN_KEY))),
+			EnableAll.offLabels(this::featureOn));
+	}
+
+	/** The card's Enable button (signed in only): every feature on. */
 	@Override
 	public void enableAll()
 	{
 		if (signedInName() != null)
 		{
-			setFeature(DreamChasersClanConfig.ENABLE_ALL_KEY, true);
+			EnableAll.setAll(this::setFeature, true);
+			markEnableAllSeen();
+			refreshEnableAll();
 		}
+	}
+
+	/** The card's "Not now": hide it until an update adds a feature. */
+	@Override
+	public void dismissEnableAll()
+	{
+		markEnableAllSeen();
+		refreshEnableAll();
 	}
 
 	// ---- DreamChasersPanel.Listener ----
