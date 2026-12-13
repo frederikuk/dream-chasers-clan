@@ -497,10 +497,13 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	public void onChatMessage(ChatMessage event)
 	{
 		ChatMessageType type = event.getType();
-		if (type == ChatMessageType.CLAN_MESSAGE || type == ChatMessageType.CLAN_GIM_MESSAGE)
+		if (type == ChatMessageType.CLAN_MESSAGE)
 		{
-			// the user's own clan only: a guest clan chat arrives as CLAN_GUEST_MESSAGE and is never read
-			clanClogBroadcast(event.getMessage());
+			// the user's own clan chat only: a guest clan chat arrives as CLAN_GUEST_MESSAGE and a
+			// group ironman group's as CLAN_GIM_MESSAGE; neither is read. clanClogBroadcast then
+			// checks that the clan is Dream Chasers.
+			Player me = client.getLocalPlayer();
+			clanClogBroadcast(event.getMessage(), me == null ? null : me.getName(), executor);
 			return;
 		}
 		if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM
@@ -1261,7 +1264,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	 * site can tell the post comes from the account that verified; null before
 	 * login. The raw hash is never sent. Client thread.
 	 */
-	private String accountDigest()
+	String accountDigest()
 	{
 		long hash = client.getAccountHash();
 		if (hash != digestedHash)
@@ -1658,7 +1661,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	// ---- collection log and big drops ----
 
 	/** True while collection log posting may run: its own toggle, plus Connect and a sign-in. */
-	private boolean clogOn()
+	boolean clogOn()
 	{
 		return config.connect() && config.postLoot() && signedInName() != null;
 	}
@@ -1746,15 +1749,19 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	 * 0-20 s so the members who all see it don't reach the site in the same second.
 	 * Behind Post collection log (with Connect and a sign-in), like the own slots.
 	 */
-	private void clanClogBroadcast(String message)
+	void clanClogBroadcast(String message, String by, ScheduledExecutorService ex)
 	{
+		// only while the account's own clan is Dream Chasers: in any other clan (or while that is
+		// unknown) the chat's RSNs and items are not ours to send
+		if (ownClanReading().getState() != OwnClan.State.IN_CLAN)
+		{
+			return;
+		}
 		ClanClog.Broadcast b = ClanClog.parse(message);
 		if (b == null || !clogOn())
 		{
 			return;
 		}
-		Player me = client.getLocalPlayer();
-		String by = me == null ? null : me.getName();
 		if (by == null)
 		{
 			return;
@@ -1763,7 +1770,6 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		{
 			return;     // our own slot goes through the own-slot path
 		}
-		ScheduledExecutorService ex = executor;
 		if (ex == null || !clanClog.firstTime(b))
 		{
 			return;
