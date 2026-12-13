@@ -164,7 +164,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = LOOT_KEY,
 		name = "Post collection log",
-		description = TIP + "Send each new collection log slot, and your own drops worth the clan's big-drop amount (set by the site, 10M today, never below 1M), with where each came from, to the clan's Hall of Fame on dream-chasers.cc. Needs the game's 'Collection log - New addition notification' setting (chat or popup); the panel tells you if it's off. Big drops are priced with RuneLite's own prices. Also sends the two clan firsts that aren't collection log slots when they arrive in your own inventory (not out of the bank): an Ancient blood ornament kit (Blorva) and an assembled Purifying sigil (Radiant oathplate). Each post carries your RSN and a hashed account id" + TIP_END,
+		description = TIP + "Send each new collection log slot, the collection log broadcasts about your clanmates that your clan chat shows (their RSN, the item and its count), and your own drops worth the clan's big-drop amount (set by the site, 10M today, never below 1M), with where each came from, to the clan's Hall of Fame on dream-chasers.cc. Needs the game's 'Collection log - New addition notification' setting (chat or popup); the panel tells you if it's off. Big drops are priced with RuneLite's own prices. Also sends the two clan firsts that aren't collection log slots when they arrive in your own inventory (not out of the bank): an Ancient blood ornament kit (Blorva) and an assembled Purifying sigil (Radiant oathplate). Each post carries your RSN and a hashed account id" + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = DATA_SECTION,
 		position = 6

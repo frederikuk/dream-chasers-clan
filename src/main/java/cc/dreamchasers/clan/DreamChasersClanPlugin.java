@@ -25,6 +25,7 @@ import cc.dreamchasers.clan.api.RosterResponse;
 import cc.dreamchasers.clan.api.BatchResponse;
 import cc.dreamchasers.clan.api.SubmitResponse;
 import cc.dreamchasers.clan.api.XpResponse;
+import cc.dreamchasers.clan.loot.ClanClog;
 import cc.dreamchasers.clan.loot.ClogTracker;
 import cc.dreamchasers.clan.loot.LootPicker;
 import cc.dreamchasers.clan.loot.UnlockWatch;
@@ -117,7 +118,7 @@ import okhttp3.OkHttpClient;
 )
 public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.Listener
 {
-	static final String VERSION = "0.5.7";
+	static final String VERSION = "0.5.8";
 	/** RuneLite's HTTP client puts its own "RuneLite/x.y.z" in front of this. */
 	static final String USER_AGENT = "DreamChasersClanPlugin/" + VERSION
 		+ " (+https://dream-chasers.cc; Discord: frederikuk)";
@@ -216,6 +217,8 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	private volatile int pbSession;
 	// New slots waiting a few ticks for their drop; client thread only
 	private final ClogTracker clogTracker = new ClogTracker();
+	private final ClanClog clanClog = new ClanClog();
+	private final java.util.Random jitter = new java.util.Random();
 	/** The clan's big-drop amount, from the Hall of Fame feed; null until the site has said. */
 	private volatile Long clanThreshold;
 	// When the next raid-stats post is due; client thread, plus the answer on OkHttp's
@@ -407,6 +410,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		heldLogout.set(null);
 		forgetPbsSent();
 		clogTracker.reset();
+		clanClog.reset();
 	}
 
 	@Subscribe
@@ -456,6 +460,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 			if (state == GameState.LOGIN_SCREEN)
 			{
 				forgetPbsSent();     // maybe another account next
+				clanClog.reset();
 				liveOnStream = false;
 				RosterSync r = roster;
 				if (r != null)
@@ -492,6 +497,12 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	public void onChatMessage(ChatMessage event)
 	{
 		ChatMessageType type = event.getType();
+		if (type == ChatMessageType.CLAN_MESSAGE || type == ChatMessageType.CLAN_GIM_MESSAGE)
+		{
+			// the user's own clan only: a guest clan chat arrives as CLAN_GUEST_MESSAGE and is never read
+			clanClogBroadcast(event.getMessage());
+			return;
+		}
 		if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM
 			&& type != ChatMessageType.FRIENDSCHATNOTIFICATION)
 		{
@@ -1728,6 +1739,73 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		{
 			postLoot(source, Uploads.withAcct(Uploads.drop(source, items, rsn, at, accountDigest()), accountType()));
 		}
+	}
+
+	/**
+	 * A clanmate's new slot, as the clan chat announces it. Posted after a random
+	 * 0-20 s so the members who all see it don't reach the site in the same second.
+	 * Behind Post collection log (with Connect and a sign-in), like the own slots.
+	 */
+	private void clanClogBroadcast(String message)
+	{
+		ClanClog.Broadcast b = ClanClog.parse(message);
+		if (b == null || !clogOn())
+		{
+			return;
+		}
+		Player me = client.getLocalPlayer();
+		String by = me == null ? null : me.getName();
+		if (by == null)
+		{
+			return;
+		}
+		if (b.getRsn().equalsIgnoreCase(by.replace('\u00a0', ' ').trim()))
+		{
+			return;     // our own slot goes through the own-slot path
+		}
+		ScheduledExecutorService ex = executor;
+		if (ex == null || !clanClog.firstTime(b))
+		{
+			return;
+		}
+		String digest = accountDigest();
+		int tokenGen = signInGen;
+		long delayMs = jitter.nextInt(20_001);
+		try
+		{
+			ex.schedule(() ->
+			{
+				if (api == null || !clogOn() || !clanClog.markSent(b))
+				{
+					return;
+				}
+				postClanClog(b, by, System.currentTimeMillis(), digest, tokenGen);
+			}, delayMs, TimeUnit.MILLISECONDS);
+		}
+		catch (java.util.concurrent.RejectedExecutionException e)
+		{
+			log.debug("clan clog {} not scheduled: plugin stopping", b.getItem());
+		}
+	}
+
+	private void postClanClog(ClanClog.Broadcast b, String by, long at, String digest, int tokenGen)
+	{
+		DrmApiClient api = this.api;
+		if (api == null)
+		{
+			return;
+		}
+		api.postAuthed("/plugin/clanclog", Uploads.clanClog(b, by, at, digest), SubmitResponse.class, result ->
+		{
+			if (result.getStatus() == ApiResult.Status.UNAUTHORIZED)
+			{
+				forgetToken(tokenGen);
+			}
+			if (result.getStatus() != ApiResult.Status.OK)
+			{
+				log.debug("clan clog {} not taken: {}", b.getItem(), result.getMessage());
+			}
+		});
 	}
 
 	private void postLoot(String what, JsonObject body)

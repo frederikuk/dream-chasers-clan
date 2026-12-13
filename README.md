@@ -81,7 +81,10 @@ off by hand in the settings and the card stays away.
   setting **Collection log - New addition notification** (Settings, Chat; chat,
   popup or both); the panel tells you if it's off. Your own drops worth the clan's big-drop amount (10M today, never below 1M; the same for
   everyone, set by the site) are posted too, priced with RuneLite's own item
-  prices (no extra downloads). PvP kills are never posted. Two clan firsts
+  prices (no extra downloads). PvP kills are never posted. It also passes on the
+  collection log broadcasts about your clanmates that your own clan chat shows
+  (their RSN, the item and its count), so a slot shows up even if its owner isn't
+  running the plugin; a guest clan chat is never read. Two clan firsts
   aren't collection log slots, so the plugin watches your own inventory for
   them instead: an Ancient blood ornament kit (Blorva) or an assembled
   Purifying sigil (Radiant oathplate) arriving is sent once, with your RSN and
@@ -170,6 +173,7 @@ of `"drm-clan-v1|"` and RuneLite's account hash. The account hash itself never
 leaves your PC, and the site can't turn the hashed id back into it. It stops
 someone else taking your name. Your clan rank and join date are not sent.
 With posting turned on, your PBs, old PBs, collection log slots and big drops
+(and, with your RSN as the sender, clanmates' slots from the clan chat)
 carry the same hashed account id, so the site can tell they come from the
 account that verified.
 They and live competition KC also carry your own account type as the game

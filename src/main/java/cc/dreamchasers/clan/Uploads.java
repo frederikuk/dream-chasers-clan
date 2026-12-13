@@ -7,6 +7,7 @@
  */
 package cc.dreamchasers.clan;
 
+import cc.dreamchasers.clan.loot.ClanClog;
 import cc.dreamchasers.clan.loot.ClogTracker;
 import cc.dreamchasers.clan.loot.LootPicker;
 import cc.dreamchasers.clan.pb.PbRecord;
@@ -98,6 +99,20 @@ final class Uploads
 		o.add("items", list);
 		o.addProperty("at", at.toString());
 		o.addProperty("rsn", rsn);
+		addDigest(o, digest);
+		return o;
+	}
+
+	/** A clanmate's new slot from the clan chat: {rsn, item, n, of, at (epoch ms), by, digest?} */
+	static JsonObject clanClog(ClanClog.Broadcast b, String by, long atMillis, String digest)
+	{
+		JsonObject o = new JsonObject();
+		o.addProperty("rsn", b.getRsn());
+		o.addProperty("item", b.getItem());
+		o.addProperty("n", b.getN());
+		o.addProperty("of", b.getOf());
+		o.addProperty("at", atMillis);
+		o.addProperty("by", by);
 		addDigest(o, digest);
 		return o;
 	}

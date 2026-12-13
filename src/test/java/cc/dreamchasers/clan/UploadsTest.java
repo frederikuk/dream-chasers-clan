@@ -117,4 +117,12 @@ public class UploadsTest
 			Uploads.withAcct(Uploads.unlock("blorva", "Lomaru", AT, "d"), 0).toString());
 		carriesDigestNotHash(Uploads.unlock("radiant_oathplate", "Lomaru", AT, DIGEST));
 	}
+
+	@org.junit.Test
+	public void clanClogBody()
+	{
+		cc.dreamchasers.clan.loot.ClanClog.Broadcast b = new cc.dreamchasers.clan.loot.ClanClog.Broadcast("Maho z h", "Belle's folly (tarnished)", 542, 1738);
+		assertEquals("{\"rsn\":\"Maho z h\",\"item\":\"Belle's folly (tarnished)\",\"n\":542,\"of\":1738,\"at\":1765600000000,\"by\":\"Lomaru\",\"digest\":\"abc\"}",
+			Uploads.clanClog(b, "Lomaru", 1765600000000L, "abc").toString());
+	}
 }
