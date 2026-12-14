@@ -46,6 +46,8 @@ Every setting that talks to dream-chasers.cc is off until you turn it on, and Ru
 
 ### Setting details
 
+**Enable everything** turns on Connect, Post personal bests, Post collection log, Live competition KC and XP, Clan splash, Clan tile packs, Join DRM Live and Share raid stats.
+
 - **Connect to dream-chasers.cc** (off by default). Nothing is fetched until you
   turn this on; the panel never turns it on by itself. As with every plugin
   that talks to a server outside RuneLite, this sends your IP address to that
@@ -120,7 +122,7 @@ inside RuneLite.
 
 ## Sign in (and Verify for Discord)
 
-Get the Verified role in Discord and protect your name.
+Get the Verified role in Discord and protect your name. Join the clan in game first.
 
 1. Tick **Connect to dream-chasers.cc** and agree to the warning.
 2. Press **Approve** on the page that opens in your browser (**Deny** if you didn't start it).

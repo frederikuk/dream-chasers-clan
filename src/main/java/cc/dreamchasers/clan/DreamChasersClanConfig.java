@@ -82,7 +82,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = CONNECT_KEY,
 		name = "Connect to dream-chasers.cc",
-		description = TIP + "Sign in with Discord and see clan events, the competition and the Hall of Fame. Sends your RSN, clan name and a scrambled account id to dream-chasers.cc." + TIP_END,
+		description = TIP + "Shows clan events, the competition and the Hall of Fame, and lets you verify for Discord. Sends your RSN, the clan name and a scrambled (hashed) account id, never the id itself, to dream-chasers.cc. Verifying reads only your own clan record." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = CONNECT_SECTION,
 		position = 0
@@ -95,7 +95,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = ROSTER_KEY,
 		name = "Officer roster sync",
-		description = TIP + "Officers only: sends the clan member list and ranks to dream-chasers.cc when you close the Members screen. Needs sign-in." + TIP_END,
+		description = TIP + "Officers only: when you close the Members screen, sends the clan member names and rank titles, nothing else, to dream-chasers.cc. Needs sign-in." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = CONNECT_SECTION,
 		position = 10
@@ -133,7 +133,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = SPLASH_KEY,
 		name = "Clan splash",
-		description = TIP + "Adds the Feature me button: sends your character's 3D shape (gear included) to be the clan splash statue and your profile picture on the site, with your RSN." + TIP_END,
+		description = TIP + "Adds the Feature me button: sends your character's 3D shape (gear included) and RSN to dream-chasers.cc for the clan splash and your profile picture on the site. It may also be shown on DRM Live." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = APPEARANCE_SECTION,
 		position = 4
@@ -146,7 +146,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = PBS_KEY,
 		name = "Post personal bests",
-		description = TIP + "Sends your own boss, raid and Barracuda Trial times to the clan's Hall of Fame, with your RSN. Saved PBs go once a day." + TIP_END,
+		description = TIP + "Sends your own boss, raid and Barracuda Trial times, with kill count, team size, your RSN and a hashed account id, to the clan's Hall of Fame. PBs RuneLite already saved go once a day. Needs you connected." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = DATA_SECTION,
 		position = 5
@@ -159,7 +159,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = LOOT_KEY,
 		name = "Post collection log",
-		description = TIP + "Sends your new collection log slots and big drops (10M and up today), and clanmates' slots seen in clan chat, to the clan's Hall of Fame. Needs the game's collection log notification on." + TIP_END,
+		description = TIP + "Sends your new collection log slots and big drops (10M or more today), with your RSN and a hashed account id, to the clan's Hall of Fame. Also passes on clanmates' new slots shown in your clan chat (their RSN, the item and its count), and two clan firsts when they reach your inventory. Needs the game's collection log notification on." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = DATA_SECTION,
 		position = 6
@@ -172,7 +172,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = LIVE_KC_KEY,
 		name = "Live competition KC and XP",
-		description = TIP + "Sends your boss kill counts and skill XP, with your RSN, to dream-chasers.cc while a clan competition runs. Needs sign-in." + TIP_END,
+		description = TIP + "While a clan competition runs, sends your own boss kill counts and skill XP, with your RSN, a hashed account id and your account type, to dream-chasers.cc. On logout or world hop it also pings the site once so Wise Old Man updates you. Needs sign-in." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = DATA_SECTION,
 		position = 7
@@ -185,7 +185,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = RAID_KEY,
 		name = "Share raid stats on DRM Live",
-		description = TIP + "In a raid on DRM Live, sends your hitpoints, prayer and inventory to the stream overlay. Needs your stream consent." + TIP_END,
+		description = TIP + "In a raid, while you're on DRM Live, sends your own hitpoints, prayer and inventory to dream-chasers.cc about every 5 seconds for the stream overlay. Nothing about other players, and nothing unless you have agreed and joined the stream." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = LIVE_SECTION,
 		position = 8
