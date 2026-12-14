@@ -82,10 +82,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = CONNECT_KEY,
 		name = "Connect to dream-chasers.cc",
-		description = TIP + "Fetch the clan's events, competition standings, Hall of Fame, featured splash and links from dream-chasers.cc for the sidebar panel. "
-			+ "Ticking it also signs you in: once you're logged in to the game and in DRM Chasers, your browser opens dream-chasers.cc to sign in with Discord, "
-			+ "which verifies your RSN for the clan's Discord too. For that it reads only your own clan record and sends your RSN, the clan name and a hashed account id "
-			+ "(never the account id itself). Sign in again, verify another name or enter a code from the site in the player menu at the top right of the panel" + TIP_END,
+		description = TIP + "Sign in with Discord and see clan events, the competition and the Hall of Fame. Sends your RSN, clan name and a scrambled account id to dream-chasers.cc." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = CONNECT_SECTION,
 		position = 0
@@ -98,9 +95,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = ROSTER_KEY,
 		name = "Officer roster sync",
-		description = TIP + "Officers and up only: when you close the clan Members screen, send the clan's member list and ranks to dream-chasers.cc, which updates the Wise Old Man group. "
-			+ "Names and rank titles only. "
-			+ "Needs you signed in; Enable everything leaves it alone" + TIP_END,
+		description = TIP + "Officers only: sends the clan member list and ranks to dream-chasers.cc when you close the Members screen. Needs sign-in." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = CONNECT_SECTION,
 		position = 10
@@ -125,7 +120,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = LIVE_KEY,
 		name = "Join DRM Live",
-		description = TIP + "Show the DRM Live section: read the stream consent, then get your own link to share your game window on the clan stream (opens in your browser; the plugin never captures the game itself). Joining sends your RSN" + TIP_END,
+		description = TIP + "Adds the DRM Live section, so you can share your game window on the clan stream from your browser. Sends your RSN." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = LIVE_SECTION,
 		position = 3
@@ -138,7 +133,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = SPLASH_KEY,
 		name = "Clan splash",
-		description = TIP + "Show the Feature me button: send your own character's 3D shape (gear included) to dream-chasers.cc, to be drawn as the statue on the clan splash with your RSN. The same picture becomes your profile picture and 3D view on the site and may be shown on DRM Live" + TIP_END,
+		description = TIP + "Adds the Feature me button: sends your character's 3D shape (gear included) to be the clan splash statue and your profile picture on the site, with your RSN." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = APPEARANCE_SECTION,
 		position = 4
@@ -151,7 +146,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = PBS_KEY,
 		name = "Post personal bests",
-		description = TIP + "When the game tells you a boss or raid time, or you finish a Sailing Barracuda Trial (timed by the plugin), send it to the clan's Hall of Fame on dream-chasers.cc (boss, time, kill count, team size where the game gives it, your RSN and a hashed account id). Also sends the PBs RuneLite's Chat Commands has already stored, at most once a day (again if you switch accounts that day). Your own kills only; needs you to be connected" + TIP_END,
+		description = TIP + "Sends your own boss, raid and Barracuda Trial times to the clan's Hall of Fame, with your RSN. Saved PBs go once a day." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = DATA_SECTION,
 		position = 5
@@ -164,7 +159,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = LOOT_KEY,
 		name = "Post collection log",
-		description = TIP + "Send each new collection log slot, the collection log broadcasts about your clanmates that your clan chat shows (their RSN, the item and its count), and your own drops worth the clan's big-drop amount (set by the site, 10M today, never below 1M), with where each came from, to the clan's Hall of Fame on dream-chasers.cc. Needs the game's 'Collection log - New addition notification' setting (chat or popup); the panel tells you if it's off. Big drops are priced with RuneLite's own prices. Also sends the two clan firsts that aren't collection log slots when they arrive in your own inventory (not out of the bank): an Ancient blood ornament kit (Blorva) and an assembled Purifying sigil (Radiant oathplate). Each post carries your RSN and a hashed account id" + TIP_END,
+		description = TIP + "Sends your new collection log slots and big drops (10M and up today), and clanmates' slots seen in clan chat, to the clan's Hall of Fame. Needs the game's collection log notification on." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = DATA_SECTION,
 		position = 6
@@ -177,11 +172,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = LIVE_KC_KEY,
 		name = "Live competition KC and XP",
-		description = TIP + "While a clan competition on a boss or raid is running, send your kill count for that boss to dream-chasers.cc each time the game tells you it, "
-			+ "so the competition standings move as you kill instead of waiting for Wise Old Man (which only sees your hiscores after you log out). "
-			+ "Sends the boss, your kill count, your RSN, a hashed account id and your own account type (normal, ironman and so on); only for the bosses the site says are in a running competition, "
-			+ "your own kills only. While a clan competition on a skill is running, it sends your XP in that skill the same way, at most once every few minutes (as the site sets, never more than once every 2 minutes) and only when it has gone up. "
-			+ "When you log out or hop worlds while any clan competition is running (skills too), it also tells the site once (your RSN, hashed account id, account type and that XP) so the site can ask Wise Old Man to update you straight away. Needs you signed in" + TIP_END,
+		description = TIP + "Sends your boss kill counts and skill XP, with your RSN, to dream-chasers.cc while a clan competition runs. Needs sign-in." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = DATA_SECTION,
 		position = 7
@@ -194,7 +185,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = RAID_KEY,
 		name = "Share raid stats on DRM Live",
-		description = TIP + "While you're on the clan stream (DRM Live) and inside Chambers of Xeric, Theatre of Blood or Tombs of Amascut, send your own hitpoints, prayer and inventory to dream-chasers.cc, at most every 5 seconds, for the stream overlay. Nothing about other players. Only after you've agreed to the stream consent and joined the stream in the DRM Live section; otherwise nothing is sent" + TIP_END,
+		description = TIP + "In a raid on DRM Live, sends your hitpoints, prayer and inventory to the stream overlay. Needs your stream consent." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = LIVE_SECTION,
 		position = 8
@@ -207,7 +198,7 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = TILES_KEY,
 		name = "Clan tile packs",
-		description = TIP + "Show the clan's ground-marker packs from dream-chasers.cc in the panel, each with a Copy button. Import a copied pack with RuneLite's own Ground Markers (right-click the world map orb)" + TIP_END,
+		description = TIP + "Lists the clan's ground-marker packs with a Copy button; import one with RuneLite's Ground Markers." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		section = PVM_SECTION,
 		position = 9

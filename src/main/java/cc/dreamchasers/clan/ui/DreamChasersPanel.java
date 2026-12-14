@@ -80,10 +80,9 @@ public class DreamChasersPanel extends PluginPanel
 	static final String CONNECT_OFF = "Turn on Connect to dream-chasers.cc in the plugin settings.";
 	/** Used when the live server sends no steps of its own. */
 	static final List<String> DEFAULT_STEPS = List.of(
-		"Press Open my stream link. In the browser press Start, and pick the RuneLite window only, not your whole screen.",
-		"Press Join the stream voice channel. Talk in Discord only; leave the browser's microphone off.",
-		"Don't share system or tab audio: it echoes.",
-		"On a phone? Open the stream link in the phone's browser instead, or ask a producer.");
+		"Press Open my stream link, press Start and pick the RuneLite window only.",
+		"Press Join the stream voice channel and talk in Discord, not the browser.",
+		"No system or tab audio: it echoes. On a phone, use the phone's browser.");
 	/** Shown before the first Feature me; the README's "Clan splash" section says the same. */
 	static final String SPLASH_CONSENT = "<b>Be the statue on the clan splash</b><br>"
 		+ "&bull; The plugin sends your character's 3D shape, gear included, to dream-chasers.cc. Nothing else, and no one else's.<br>"

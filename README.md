@@ -34,23 +34,17 @@ share your raid stats while you're on DRM Live, and copy the clan's tile packs.
 
 ![Signed in](docs/panel-signed-in.png) ![Not signed in](docs/panel-signed-out.png)
 
-(Rendered headless by `DreamChasersPanelTest` from the test fixtures; the test writes fresh copies to `build/`.)
-
 ## Settings
 
-Every setting below that talks to dream-chasers.cc is off until you turn it on.
-RuneLite shows them in five sections: Connect, Appearance, Data, PvM and
-Livestream.
-Sign in first: tick **Connect to dream-chasers.cc**, the first setting (see
-Sign in, below). Once you're signed in, the panel offers an **Enable everything**
-card (with the IP-address warning next to it, and a list of what is off) when
-there is a feature you haven't been shown yet: on a new install, and again
-after an update adds one. It switches on Connect, Post personal bests, Post
-collection log, Live competition KC and XP, Clan splash, Clan tile packs, Join
-DRM Live and Share raid stats. **Not now** hides it until the next such update.
-It never agrees to the DRM Live stream consent or sends your character's model;
-those stay their own buttons. There is no settings item for it: turn features
-off by hand in the settings and the card stays away.
+Every setting that talks to dream-chasers.cc is off until you turn it on, and RuneLite shows its IP-address warning.
+
+1. Tick **Connect to dream-chasers.cc** first, and sign in (see Sign in, below).
+2. Press **Enable everything** on the panel card, or tick the extras you want.
+3. Hover a setting to see what it sends.
+
+**Enable everything** never agrees to the DRM Live consent or sends your character; those stay their own buttons. **Not now** hides the card until an update adds a feature.
+
+### Setting details
 
 - **Connect to dream-chasers.cc** (off by default). Nothing is fetched until you
   turn this on; the panel never turns it on by itself. As with every plugin
@@ -125,6 +119,14 @@ The clan's PB and loot feeds live on the site
 inside RuneLite.
 
 ## Sign in (and Verify for Discord)
+
+Get the Verified role in Discord and protect your name.
+
+1. Tick **Connect to dream-chasers.cc** and agree to the warning.
+2. Press **Approve** on the page that opens in your browser (**Deny** if you didn't start it).
+3. Wait about a minute: the panel says "Verified as" your name.
+
+### Sign in details
 
 Signing in and getting the clan Discord's **Verified** role are one step, and
 it works for new and returning members alike. It needs **Connect to
