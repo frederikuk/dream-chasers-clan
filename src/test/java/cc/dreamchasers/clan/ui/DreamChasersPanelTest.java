@@ -555,7 +555,7 @@ public class DreamChasersPanelTest
 
 		String text = allText(panel);
 		int at = -1;
-		for (String title : new String[]{"EVENTS", "COMPETITION", "HALL OF FAME", "TILE PACKS", "DRM LIVE", "CLAN SPLASH"})
+		for (String title : new String[]{"EVENTS", "COMPETITION", "HALL OF FAME", "TILE PACKS", "DRM LIVE", "CLAN PORTRAIT"})
 		{
 			int i = text.indexOf(title);
 			assertTrue(title + " after the one before it in:\n" + text, i > at);
@@ -1368,7 +1368,7 @@ public class DreamChasersPanelTest
 		panel.showCompetition(ok("competition.json", CompetitionResponse.class));
 		panel.showHallOfFame(ok("hall-of-fame.json", HallOfFameResponse.class));
 		flush();
-		click(panel, "Feature me on the clan splash");
+		click(panel, "Send my portrait");
 		assertNothingCutOff(panel, "fits-splash-consent");
 		// opted in, and the featured member couldn't be loaded: the message shares its row with three icons
 		panel.setSplashOptedIn(true);
@@ -1417,12 +1417,13 @@ public class DreamChasersPanelTest
 		assertEquals("a fixed height, made for RuneLite's panel width", 127, img.getPreferredSize().height);
 		assertFalse("the long text waits for the button", text.contains("gear included"));
 		int before = calls.log.size();
-		click(panel, "Feature me on the clan splash");
+		click(panel, "Send my portrait");
 		assertEquals("the first press sends nothing", before, calls.log.size());
 		text = allText(panel);
-		assertTrue("consent first", text.contains("gear included") && text.contains("DRM Live stream") && text.contains("Remove me"));
+		assertTrue("consent first", text.contains("gear included") && text.contains("also becomes a dragonstone statue, with your RSN")
+			&& text.contains("in this panel and on the site") && text.contains("DRM Live stream") && text.contains("Remove my portrait and statue"));
 		snapshot(panel, "splash-consent");
-		click(panel, "Feature me on the clan splash");
+		click(panel, "Send my portrait");
 		assertEquals("featureMe", calls.log.get(calls.log.size() - 1));
 		assertTrue(allText(panel).contains("Working…"));
 
@@ -1464,7 +1465,7 @@ public class DreamChasersPanelTest
 		flush();
 		assertFalse("removed: the text is asked for again", allText(panel).contains("gear included"));
 		before = calls.log.size();
-		click(panel, "Feature me on the clan splash");
+		click(panel, "Send my portrait");
 		assertEquals(before, calls.log.size());
 		assertTrue(allText(panel).contains("gear included"));
 	}
@@ -1474,7 +1475,7 @@ public class DreamChasersPanelTest
 	{
 		DreamChasersPanel panel = newPanel(new Calls());
 		flush();
-		assertFalse(allText(panel).contains("CLAN SPLASH"));
+		assertFalse(allText(panel).contains("CLAN PORTRAIT"));
 	}
 
 	@Test

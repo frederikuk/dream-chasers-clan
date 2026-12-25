@@ -26,7 +26,7 @@ settings." while Connect is off.
 
 Top to bottom the panel runs: the status line, **Events**, **Competition**,
 **Hall of Fame**, **Tile packs**, **DRM Live**, **Officers** (officers only),
-and the **Clan splash** across the full width at the bottom. Click a section's
+and the **Clan portrait** across the full width at the bottom. Click a section's
 title to fold it. What sends something for you has an on/off
 switch at the foot of its section; hover it to see what it sends.
 
@@ -43,7 +43,7 @@ With Connect off, nothing is sent or fetched at all.
 
 **The first time you connect**, these come on: Post personal bests, Post collection log, and Live KC and XP. Share raid stats and the officers' Roster sync stay off until you switch them on. Connecting never agrees to the DRM Live consent or sends your character; those stay their own buttons.
 
-**Used the plugin before 0.6.0?** Your switches stay as you had them, on or off, with one exception: if you had switched everything off and signed out, the plugin may take you for a new member, and your next Connect turns those three on. Join DRM Live, Clan splash and Clan tile packs are no longer settings: their sections simply show while you're connected. Loading DRM Live's state uses your plugin sign-in, as Events does; nothing more about you is sent until you press a button there. It's loaded only while that section is unfolded, or while you're on the stream. Switching Connect off and on again keeps your choices too.
+**Used the plugin before 0.6.0?** Your switches stay as you had them, on or off, with one exception: if you had switched everything off and signed out, the plugin may take you for a new member, and your next Connect turns those three on. Join DRM Live, the clan portrait and Clan tile packs are no longer settings: their sections simply show while you're connected. Loading DRM Live's state uses your plugin sign-in, as Events does; nothing more about you is sent until you press a button there. It's loaded only while that section is unfolded, or while you're on the stream. Switching Connect off and on again keeps your choices too.
 
 ### What each part does
 
@@ -227,7 +227,7 @@ whether a show is live or open for guests.
 
 The plugin only opens links. It never captures or streams the game itself.
 
-## Clan splash: be the statue
+## Clan portrait and statue
 
 Once connected, the panel shows today's featured member: their character as the
 dragonstone statue holding the Compass and Heart, with "Featured: <name>". A new
@@ -235,21 +235,22 @@ member is picked once a day from everyone who opted in.
 
 To put yourself in, sign in, then:
 
-1. Press **Feature me on the clan splash**. The first press sends nothing and
+1. Press **Send my portrait**. The first press sends nothing and
    shows a note; read it: your character's 3D shape, gear included, goes
-   to dream-chasers.cc, and it's shown to the clan with your RSN, in the panel,
+   to dream-chasers.cc. It isn't only a small picture: it also becomes a
+   dragonstone statue, shown to the clan with your RSN, in the panel,
    on the site and maybe on the DRM Live stream. The same model is also your
    profile picture and 3D view on your clan profile on the site.
 2. Stand still in game (not walking or emoting) and press the button
    again. If you're moving it says "Stand still and try again". Take
    off your weapon and shield first: your character holds the heart in both
    hands.
-3. Your splash is made within about an hour. If the splash maker can't use the
+3. Your portrait is made within about an hour. If the site can't use the
    pose, the panel says why; stand still and press the **refresh** icon next to
    the featured name to send a new pose. You can send one every 10 minutes.
 
-The **x** icon (Remove me) takes you out at any time, and the site deletes your model and
-splash, and your profile stops using it. The plugin sends only your own character's shape, and only when you
+The **x** icon (Remove my portrait and statue) takes you out at any time, and the site deletes your model and
+statue, and your profile stops using it. The plugin sends only your own character's shape, and only when you
 press the button. The **eye** icon opens your profile on dream-chasers.cc.
 
 ## Development

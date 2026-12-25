@@ -113,7 +113,7 @@ import okhttp3.OkHttpClient;
 @Slf4j
 @PluginDescriptor(
 	name = "Dream Chasers Clan",
-	description = "Dream Chasers clan events, competition standings and Hall of Fame in the sidebar, with opt-in clan features: Verify for Discord, posting your PBs and collection log, DRM Live, the clan splash and tile packs",
+	description = "Dream Chasers clan events, competition standings and Hall of Fame in the sidebar, with opt-in clan features: Verify for Discord, posting your PBs and collection log, DRM Live, the clan portrait and tile packs",
 	tags = {"clan", "dream chasers", "drm", "events", "competition", "hall of fame", "stream", "pb", "loot", "discord"}
 )
 public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.Listener
@@ -2647,7 +2647,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		});
 	}
 
-	// ---- Clan splash ----
+	// ---- Clan portrait (its keys and names still say splash) ----
 
 	@Override
 	public void featureMe()
@@ -2732,7 +2732,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 				panel.showModelStatus(result);
 			}
 			panel.splashDone(v != null && notBlank(v.getNote()) ? v.getNote()
-				: "Sent. Your splash is being made; check back in an hour.", false);
+				: "Sent. Your portrait is being made; check back in an hour.", false);
 		});
 	}
 
@@ -2759,7 +2759,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 			}
 			configManager.unsetConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.SPLASH_OPTED_IN_KEY);
 			api.invalidate(Endpoint.MODEL);
-			panel.splashDone("You're off the clan splash. The site deleted your model and splash.", false);
+			panel.splashDone("Your portrait is removed. The site deleted your model and statue.", false);
 		});
 	}
 

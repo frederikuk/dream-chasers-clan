@@ -87,12 +87,12 @@ public class DreamChasersPanel extends PluginPanel
 		"Press Open my stream link, press Start in the browser and pick the RuneLite window only. On a phone, open the link in the phone's browser or ask a producer.",
 		"Press Join the stream voice channel and talk in Discord, with the browser's microphone off and no system audio (it echoes).",
 		"Hide private chat first, and never type a password or PIN while sharing.");
-	/** Shown before the first Feature me; the README's "Clan splash" section says the same. */
-	static final String SPLASH_CONSENT = "<b>Be the statue on the clan splash</b><br>"
+	/** Shown before the first Send my portrait; the README's "Clan portrait" section says the same. */
+	static final String SPLASH_CONSENT = "<b>Your portrait, and a statue of you</b><br>"
 		+ "&bull; The plugin sends your character's 3D shape, gear included, to dream-chasers.cc. Nothing else, and no one else's.<br>"
-		+ "&bull; It becomes the dragonstone statue on the splash, with your RSN. The clan sees it in this panel and on the site, and it may be shown on the DRM Live stream.<br>"
+		+ "&bull; It also becomes a dragonstone statue, with your RSN. The clan sees the statue in this panel and on the site, and it may be shown on the DRM Live stream.<br>"
 		+ "&bull; The same model is your profile picture and 3D view on your clan profile on the site.<br>"
-		+ "&bull; Press the <b>x</b> in the splash row (Remove me from the clan splash) at any time: the site deletes your model and splash, and your profile stops using it.<br>"
+		+ "&bull; Press the <b>x</b> in this section (Remove my portrait and statue) at any time: the site deletes your model and statue, and your profile stops using it.<br>"
 		+ "Stand still in game, then press the button.";
 	/** RuneLite's own line for a setting that talks to another server, on every switch that sends something. */
 	static final String IP_WARNING = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers.";
@@ -1430,7 +1430,7 @@ public class DreamChasersPanel extends PluginPanel
 		}
 		JPanel top = splashPart(6, 0);
 		splash.add(top);
-		if (header(top, "splash", "Clan splash"))
+		if (header(top, "splash", "Clan portrait"))
 		{
 			done(splash);
 			return;
@@ -1468,7 +1468,7 @@ public class DreamChasersPanel extends PluginPanel
 			icons.setOpaque(false);
 			icons.add(iconButton("splashResend", ICON_REFRESH, "Send a new pose (stand still in game first)",
 				() -> splashAction(listener::featureMe)));
-			icons.add(iconButton("splashRemove", ICON_REMOVE, "Remove me from the clan splash",
+			icons.add(iconButton("splashRemove", ICON_REMOVE, "Remove my portrait and statue",
 				() -> splashAction(listener::removeMe)));
 			icons.add(iconButton("splashView", ICON_VIEW, splashViewTip(st), this::viewMySplash));
 			line.add(icons, BorderLayout.EAST);
@@ -1497,7 +1497,7 @@ public class DreamChasersPanel extends PluginPanel
 					bottom.add(text(SPLASH_CONSENT, Brand.TEXT));
 				}
 				JPanel b = row();
-				b.add(primary("Feature me on the clan splash", this::featureMePressed));
+				b.add(primary("Send my portrait", this::featureMePressed));
 				bottom.add(b);
 			}
 			if (splashBusy)
@@ -1555,9 +1555,9 @@ public class DreamChasersPanel extends PluginPanel
 		switch (status)
 		{
 			case "ok":
-				return "View my splash on dream-chasers.cc (you're in the pool)";
+				return "View my portrait on dream-chasers.cc (you're in the pool)";
 			case "queued":
-				return "View my profile on dream-chasers.cc (your splash is being made)";
+				return "View my profile on dream-chasers.cc (your portrait is being made)";
 			default:
 				return "View my profile on dream-chasers.cc";
 		}
