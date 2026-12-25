@@ -240,7 +240,9 @@ To put yourself in, sign in, then:
    to dream-chasers.cc. It isn't only a small picture: it also becomes a
    dragonstone statue, shown to the clan with your RSN, in the panel,
    on the site and maybe on the DRM Live stream. The same model is also your
-   profile picture and 3D view on your clan profile on the site.
+   profile picture and 3D view on your clan profile on the site. It may also
+   show in /dreamlog in our Discord, which only members can see: on your own
+   cards, on other members' cards and in a clan photo.
 2. Stand still in game (not walking or emoting) and press the button
    again. If you're moving it says "Stand still and try again". Take
    off your weapon and shield first: your character holds the heart in both
@@ -250,7 +252,7 @@ To put yourself in, sign in, then:
    the featured name to send a new pose. You can send one every 10 minutes.
 
 The **x** icon (Remove my portrait and statue) takes you out at any time, and the site deletes your model and
-statue, and your profile stops using it. The plugin sends only your own character's shape, and only when you
+statue, and your profile stops using it. A /dreamlog card already posted in Discord keeps your picture. The plugin sends only your own character's shape, and only when you
 press the button. The **eye** icon opens your profile on dream-chasers.cc.
 
 ## Development

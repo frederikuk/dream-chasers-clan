@@ -1421,7 +1421,9 @@ public class DreamChasersPanelTest
 		assertEquals("the first press sends nothing", before, calls.log.size());
 		text = allText(panel);
 		assertTrue("consent first", text.contains("gear included") && text.contains("also becomes a dragonstone statue, with your RSN")
-			&& text.contains("in this panel and on the site") && text.contains("DRM Live stream") && text.contains("Remove my portrait and statue"));
+			&& text.contains("in this panel and on the site") && text.contains("DRM Live stream") && text.contains("Remove my portrait and statue")
+			&& text.contains("/dreamlog in our Discord") && text.contains("on your own cards, on other members' cards and in a clan photo")
+			&& text.contains("already posted in Discord keeps your picture"));
 		snapshot(panel, "splash-consent");
 		click(panel, "Send my portrait");
 		assertEquals("featureMe", calls.log.get(calls.log.size() - 1));

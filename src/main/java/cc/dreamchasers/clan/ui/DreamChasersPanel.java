@@ -91,8 +91,8 @@ public class DreamChasersPanel extends PluginPanel
 	static final String SPLASH_CONSENT = "<b>Your portrait, and a statue of you</b><br>"
 		+ "&bull; The plugin sends your character's 3D shape, gear included, to dream-chasers.cc. Nothing else, and no one else's.<br>"
 		+ "&bull; It also becomes a dragonstone statue, with your RSN. The clan sees the statue in this panel and on the site, and it may be shown on the DRM Live stream.<br>"
-		+ "&bull; The same model is your profile picture and 3D view on your clan profile on the site.<br>"
-		+ "&bull; Press the <b>x</b> in this section (Remove my portrait and statue) at any time: the site deletes your model and statue, and your profile stops using it.<br>"
+		+ "&bull; The same model is your profile picture and 3D view on your clan profile on the site. It may also show in /dreamlog in our Discord, which only members can see: on your own cards, on other members' cards and in a clan photo.<br>"
+		+ "&bull; Press the <b>x</b> in this section (Remove my portrait and statue) at any time: the site deletes your model and statue, and your profile stops using it. A /dreamlog card already posted in Discord keeps your picture.<br>"
 		+ "Stand still in game, then press the button.";
 	/** RuneLite's own line for a setting that talks to another server, on every switch that sends something. */
 	static final String IP_WARNING = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers.";
