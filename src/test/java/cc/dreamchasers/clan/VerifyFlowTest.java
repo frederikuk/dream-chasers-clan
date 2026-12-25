@@ -47,7 +47,7 @@ public class VerifyFlowTest
 	private final List<String> opened = new CopyOnWriteArrayList<>();
 	private final AtomicReference<OwnClan.Reading> reading = new AtomicReference<>(IN_CLAN);
 	private final DrmApiClient api = new DrmApiClient(fake.client, new Gson(), "https://staging.dream-chasers.cc/api/v1", "UA",
-		() -> "drm_pt_old", clock);
+		() -> "drm_pt_old", () -> true, clock);
 
 	@After
 	public void stop()
@@ -316,7 +316,7 @@ public class VerifyFlowTest
 				return size() >= 3 ? t0.plusSeconds(10_000) : t0.plusSeconds(10 * ticks.incrementAndGet());
 			}
 		};
-		DrmApiClient api = new DrmApiClient(fake.client, new Gson(), "https://x/api/v1", "UA", () -> null, jumping);
+		DrmApiClient api = new DrmApiClient(fake.client, new Gson(), "https://x/api/v1", "UA", () -> null, () -> true, jumping);
 		VerifyFlow f = new VerifyFlow(api, executor, jumping, opened::add, reading::get, "0.6.0",
 			Duration.ofMillis(10), Duration.ofMinutes(10), Duration.ofMinutes(2));
 		Outcome o = new Outcome();
@@ -428,7 +428,7 @@ public class VerifyFlowTest
 	private VerifyFlow tickingFlow()
 	{
 		java.time.Clock c = ticking();
-		DrmApiClient a = new DrmApiClient(fake.client, new Gson(), "https://staging.dream-chasers.cc/api/v1", "UA", () -> null, c);
+		DrmApiClient a = new DrmApiClient(fake.client, new Gson(), "https://staging.dream-chasers.cc/api/v1", "UA", () -> null, () -> true, c);
 		return new VerifyFlow(a, executor, c, opened::add, reading::get, "0.6.0",
 			Duration.ofMillis(10), Duration.ofHours(10), Duration.ofHours(5));
 	}
@@ -487,7 +487,7 @@ public class VerifyFlowTest
 				return size() >= 2 ? t0.plusSeconds(10_000) : t0;
 			}
 		};
-		DrmApiClient a = new DrmApiClient(fake.client, new Gson(), "https://x/api/v1", "UA", () -> null, jumping);
+		DrmApiClient a = new DrmApiClient(fake.client, new Gson(), "https://x/api/v1", "UA", () -> null, () -> true, jumping);
 		VerifyFlow f = new VerifyFlow(a, executor, jumping, opened::add, reading::get, "0.6.0",
 			Duration.ofMillis(10), Duration.ofMinutes(10), Duration.ofMinutes(2));
 		Outcome o = new Outcome();

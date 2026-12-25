@@ -7,6 +7,7 @@
  */
 package cc.dreamchasers.clan.ui;
 
+import cc.dreamchasers.clan.DreamChasersClanConfig;
 import cc.dreamchasers.clan.api.ApiResult;
 import cc.dreamchasers.clan.api.Competition;
 import cc.dreamchasers.clan.api.CompetitionPart;
@@ -42,6 +43,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -53,6 +55,7 @@ import javax.swing.BoxLayout;
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
@@ -93,11 +96,11 @@ public class DreamChasersPanel extends PluginPanel
 	/** The player button in the header's top right corner, like the site's account icon. */
 	static final int PLAYER_SIZE = 30;
 	/**
-	 * The content sections, top down, under the hint lines (Enable
-	 * everything, the collection log hint). The clan splash is not in it: it sits under them all, at the
-	 * bottom of the panel, as wide as the panel.
+	 * The content sections, top down, under the collection log hint. The clan
+	 * splash is not in it: it sits under them all, at the bottom of the panel,
+	 * as wide as the panel.
 	 */
-	static final List<String> SECTION_ORDER = List.of("events", "competition", "halloffame", "tiles", "live");
+	static final List<String> SECTION_ORDER = List.of("events", "competition", "halloffame", "tiles", "live", "officers");
 
 	public interface Listener
 	{
@@ -146,13 +149,8 @@ public class DreamChasersPanel extends PluginPanel
 		/** Clan splash: leave the pool; the site deletes the model and splash. */
 		void removeMe();
 
-		/** The "Enable everything" card (shown only once signed in): switches every feature on. */
-		default void enableAll()
-		{
-		}
-
-		/** The card's "Not now": hide it until an update adds a feature. */
-		default void dismissEnableAll()
+		/** A feature's switch was pressed; {@code key} is its config key. */
+		default void featureSwitched(String key, boolean on)
 		{
 		}
 
@@ -175,7 +173,6 @@ public class DreamChasersPanel extends PluginPanel
 
 	/** The one status line under the header: the sign-in wait or answer, a hint, or a refresh failure. */
 	private final JLabel status = new JLabel();
-	private final JPanel everything = section();
 	private final JPanel clogHint = section();
 	private final JPanel live = section();
 	/** Full width, under the last section: no side padding, its parts pad themselves. */
@@ -184,15 +181,16 @@ public class DreamChasersPanel extends PluginPanel
 	private final JPanel competition = section();
 	private final JPanel hallOfFame = section();
 	private final JPanel tiles = section();
+	private final JPanel officers = section();
 	/** Top right, always: the player menu (who, sign in or verify, a code from the site, the links, Sign out). */
 	private final JButton player = new JButton(new PlayerIcon(PLAYER_SIZE));
 	private final Timer ticker;
 
 	private boolean connected;
-	/** A feature is off that the member has not been shown yet (the Enable everything card shows). */
-	private boolean enableAllOffered;
-	/** Short names of the features that are off, listed on the card. */
-	private List<String> enableAllOff = List.of();
+	/** The config keys of the switches that are on (DRM Live, the splash and tile packs keep their own flag). */
+	private final Set<String> on = new HashSet<>();
+	/** The own clan record says officer or up: only they see the officers' section. */
+	private boolean officer;
 	private String signedInAs;
 	private ApiResult<EventsResponse> eventsResult;
 	private ApiResult<CompetitionResponse> competitionResult;
@@ -283,15 +281,15 @@ public class DreamChasersPanel extends PluginPanel
 		status.setAlignmentX(Component.LEFT_ALIGNMENT);
 		content.add(status);
 		content.add(Box.createVerticalStrut(6));
-		everything.setName("section:everything");
 		clogHint.setName("section:clogHint");
 		events.setName("section:events");
 		competition.setName("section:competition");
 		hallOfFame.setName("section:halloffame");
 		tiles.setName("section:tiles");
 		live.setName("section:live");
-		// the hint lines first (each only when it has something to say), then SECTION_ORDER
-		for (JPanel p : new JPanel[]{everything, clogHint, events, competition, hallOfFame, tiles, live})
+		officers.setName("section:officers");
+		// the hint line first (only when it has something to say), then SECTION_ORDER
+		for (JPanel p : new JPanel[]{clogHint, events, competition, hallOfFame, tiles, live, officers})
 		{
 			content.add(p);
 			content.add(Box.createVerticalStrut(8));
@@ -360,14 +358,24 @@ public class DreamChasersPanel extends PluginPanel
 		});
 	}
 
-	public void setEnableAllOffered(boolean offered, List<String> off)
+	/** A feature was switched on or off, from here or by a profile switch. */
+	public void setFeature(String key, boolean enabled)
 	{
-		List<String> copy = List.copyOf(off);
 		onEdt(() ->
 		{
-			this.enableAllOffered = offered;
-			this.enableAllOff = copy;
-			renderEverything();
+			if (enabled ? on.add(key) : on.remove(key))
+			{
+				renderAll();
+			}
+		});
+	}
+
+	public void setOfficer(boolean isOfficer)
+	{
+		onEdt(() ->
+		{
+			officer = isOfficer;
+			renderOfficers();
 		});
 	}
 
@@ -844,7 +852,6 @@ public class DreamChasersPanel extends PluginPanel
 	{
 		renderHeader();
 		renderStatus();
-		renderEverything();
 		clogHint.setVisible(clogHint.getComponentCount() > 0);
 		renderLive();
 		renderSplash();
@@ -852,6 +859,7 @@ public class DreamChasersPanel extends PluginPanel
 		renderCompetition();
 		renderHallOfFame();
 		renderTiles();
+		renderOfficers();
 	}
 
 	/** The player button is always there: the one place to sign in, verify and sign out. */
@@ -1072,8 +1080,7 @@ public class DreamChasersPanel extends PluginPanel
 	/**
 	 * The one status line, in priority: the browser approval's wait, the
 	 * last sign-in or verify answer (or why ticking Connect couldn't sign in),
-	 * Enable everything's refusal, why the site signed the member out,
-	 * Connect off, then a refresh failure.
+	 * why the site signed the member out, Connect off, then a refresh failure.
 	 */
 	private void renderStatus()
 	{
@@ -1271,28 +1278,6 @@ public class DreamChasersPanel extends PluginPanel
 	}
 
 	/**
-	 * "Enable everything", only once signed in and only while a feature is off
-	 * that the member has not been shown yet (a new install, or an update that
-	 * added one). Enable switches every feature on; "Not now" just hides it.
-	 */
-	private void renderEverything()
-	{
-		everything.removeAll();
-		everything.setVisible(signedInAs != null && enableAllOffered);
-		if (signedInAs != null && enableAllOffered)
-		{
-			everything.add(text("<b>Off:</b> " + esc(String.join(", ", enableAllOff)) + ". Not the stream consent or your model.", Brand.TEXT));
-			everything.add(text("These submit your IP address to a 3rd-party server not controlled or verified by "
-				+ "RuneLite developers.", Brand.WARN));
-			JPanel b = row();
-			b.add(primary("Enable everything", listener::enableAll));
-			b.add(button("Not now", listener::dismissEnableAll));
-			everything.add(b);
-		}
-		done(everything);
-	}
-
-	/**
 	 * DRM Live: the show's state, the stream consent (every time until
 	 * agreed), then this member's own stream link, the voice channel, short
 	 * steps and Leave. The plugin only opens links; it never captures the game.
@@ -1312,18 +1297,27 @@ public class DreamChasersPanel extends PluginPanel
 			done(live);
 			return;
 		}
-		if (!liveEnabled)
+		if (liveEnabled)
 		{
-			live.add(text("Want to get on the clan stream? Turn on <b>Join DRM Live</b> in this plugin's settings.", Brand.MUTED));
-			done(live);
-			return;
+			liveBody();
 		}
+		addSwitch(live, DreamChasersClanConfig.LIVE_KEY, liveEnabled, "DRM Live",
+			"Checks for a show and lets you join. Joining sends your RSN.");
+		if (liveEnabled)
+		{
+			addSwitch(live, DreamChasersClanConfig.RAID_KEY, on.contains(DreamChasersClanConfig.RAID_KEY), "Share raid stats",
+				"In a raid, once you've joined the stream: sends your HP, prayer and inventory.");
+		}
+		done(live);
+	}
+
+	private void liveBody()
+	{
 		ApiResult<LiveResponse> r = liveResult;
 		LiveResponse lr = r == null ? null : r.getValue();
 		if (lr == null)
 		{
 			live.add(text(r == null ? "Loading…" : esc(r.getMessage()), Brand.MUTED));
-			done(live);
 			return;
 		}
 		LiveResponse.Status st = lr.getStatus();
@@ -1400,7 +1394,6 @@ public class DreamChasersPanel extends PluginPanel
 		{
 			live.add(text(esc(liveMessage), liveMessageIsError ? Brand.WARN : Brand.MUTED));
 		}
-		done(live);
 	}
 
 	private void liveAction(Runnable action)
@@ -1489,19 +1482,15 @@ public class DreamChasersPanel extends PluginPanel
 				// only what needs the member: a pose the splash maker couldn't use
 				if ("rejected".equals(st))
 				{
-					// the refresh icon that sends a new pose is only there with the Clan splash setting on
+					// the refresh icon that sends a new pose is only there with the switch below on
 					String again = splashEnabled ? "Stand still in game and send a new pose."
-						: "Turn on <b>Clan splash</b> in this plugin's settings to send a new pose.";
+						: "Turn on the <b>Feature me button</b> to send a new pose.";
 					bottom.add(text("Your last pose couldn't be used"
 						+ (notBlank(ms.getReason()) ? ": " + esc(ms.getReason()) + "." + (splashEnabled ? "" : " " + again)
 						: ". " + again), Brand.WARN));
 				}
 			}
-			else if (!splashEnabled)
-			{
-				bottom.add(text("Want to be the statue? Turn on <b>Clan splash</b> in this plugin's settings.", Brand.MUTED));
-			}
-			else
+			else if (splashEnabled)
 			{
 				bottom.add(text(SPLASH_CONSENT, Brand.TEXT));
 				JPanel b = row();
@@ -1517,6 +1506,8 @@ public class DreamChasersPanel extends PluginPanel
 				bottom.add(text(esc(splashMessage), splashMessageIsError ? Brand.WARN : Brand.MUTED));
 			}
 		}
+		addSwitch(bottom, DreamChasersClanConfig.SPLASH_KEY, splashEnabled, "Feature me button",
+			"Sends your character's 3D shape, only when you press it.");
 		splash.add(bottom);
 		done(splash);
 	}
@@ -1616,11 +1607,18 @@ public class DreamChasersPanel extends PluginPanel
 			done(competition);
 			return;
 		}
+		competitionBody();
+		addSwitch(competition, DreamChasersClanConfig.LIVE_KC_KEY, on.contains(DreamChasersClanConfig.LIVE_KC_KEY), "Live KC and XP",
+			"While a competition runs: sends your kill counts and XP, and tells the site when you log out.");
+		done(competition);
+	}
+
+	private void competitionBody()
+	{
 		ApiResult<CompetitionResponse> r = competitionResult;
 		if (r == null || r.getValue() == null)
 		{
 			competition.add(text(r == null ? "Loading…" : esc(r.getMessage()), Brand.MUTED));
-			done(competition);
 			return;
 		}
 		CompetitionResponse cr = r.getValue();
@@ -1628,7 +1626,6 @@ public class DreamChasersPanel extends PluginPanel
 		if (c == null || "none".equals(cr.getStatus()))
 		{
 			competition.add(text("No competition right now.", Brand.MUTED));
-			done(competition);
 			return;
 		}
 
@@ -1693,7 +1690,6 @@ public class DreamChasersPanel extends PluginPanel
 			buttons.add(button("Wise Old Man", () -> go(c.getWom(), SafeLinks.WOM)));
 		}
 		competition.add(buttons);
-		done(competition);
 	}
 
 	private void renderHallOfFame()
@@ -1710,11 +1706,20 @@ public class DreamChasersPanel extends PluginPanel
 			done(hallOfFame);
 			return;
 		}
+		hallOfFameBody();
+		addSwitch(hallOfFame, DreamChasersClanConfig.PBS_KEY, on.contains(DreamChasersClanConfig.PBS_KEY), "Post personal bests",
+			"Sends your boss, raid and trial times, saved ones too.");
+		addSwitch(hallOfFame, DreamChasersClanConfig.LOOT_KEY, on.contains(DreamChasersClanConfig.LOOT_KEY), "Post collection log",
+			"Sends your new slots, big drops and clan firsts, and clanmates' slots from clan chat.");
+		done(hallOfFame);
+	}
+
+	private void hallOfFameBody()
+	{
 		ApiResult<HallOfFameResponse> r = hallOfFameResult;
 		if (r == null || r.getValue() == null)
 		{
 			hallOfFame.add(text(r == null ? "Loading…" : esc(r.getMessage()), Brand.MUTED));
-			done(hallOfFame);
 			return;
 		}
 		List<HallOfFameDigest.RecentFirst> firsts = HallOfFameDigest.recentFirsts(r.getValue(), FIRSTS_SHOWN);
@@ -1734,13 +1739,12 @@ public class DreamChasersPanel extends PluginPanel
 		JPanel buttons = row();
 		buttons.add(button("Full board", () -> go(linkOr(l -> l.getHallOfFame(), SITE + "/hall-of-fame"), safeLinks.site())));
 		hallOfFame.add(buttons);
-		done(hallOfFame);
 	}
 
 	private void renderTiles()
 	{
 		tiles.removeAll();
-		tiles.setVisible(connected && tilesEnabled);
+		tiles.setVisible(connected);
 		if (!tiles.isVisible())
 		{
 			done(tiles);
@@ -1751,13 +1755,22 @@ public class DreamChasersPanel extends PluginPanel
 			done(tiles);
 			return;
 		}
+		if (tilesEnabled)
+		{
+			tilesBody();
+		}
+		addSwitch(tiles, DreamChasersClanConfig.TILES_KEY, tilesEnabled, "Tile packs", "Loads the clan's ground markers, to copy.");
+		done(tiles);
+	}
+
+	private void tilesBody()
+	{
 		ApiResult<TilesResponse> r = tilesResult;
 		List<TilesResponse.Pack> packs = r == null || r.getValue() == null || r.getValue().getPacks() == null
 			? null : r.getValue().getPacks();
 		if (packs == null)
 		{
 			tiles.add(text(r == null ? "Loading…" : esc(r.getMessage()), Brand.MUTED));
-			done(tiles);
 			return;
 		}
 		if (packs.isEmpty())
@@ -1779,7 +1792,19 @@ public class DreamChasersPanel extends PluginPanel
 		}
 		tiles.add(text(tilesMessage != null ? esc(tilesMessage)
 			: "Copy a pack, then in game right-click the world map orb and pick Ground Markers' <b>Import</b>.", Brand.MUTED));
-		done(tiles);
+	}
+
+	/** Only for officers and up, signed in: the roster sync's switch. */
+	private void renderOfficers()
+	{
+		officers.removeAll();
+		officers.setVisible(connected && signedInAs != null && officer);
+		if (officers.isVisible() && !header(officers, "officers", "Officers"))
+		{
+			addSwitch(officers, DreamChasersClanConfig.ROSTER_KEY, on.contains(DreamChasersClanConfig.ROSTER_KEY), "Roster sync",
+				"When you close the Members screen: sends the clan's member names and ranks.");
+		}
+		done(officers);
 	}
 
 	/** Puts the pack on the clipboard in core Ground Markers' own format. Nothing else is touched. */
@@ -1798,6 +1823,22 @@ public class DreamChasersPanel extends PluginPanel
 	}
 
 	// ---- widgets ----
+
+	/** A feature's on/off at the foot of its section, with one line saying what it sends. */
+	private void addSwitch(JPanel section, String key, boolean isOn, String label, String line)
+	{
+		JCheckBox box = new JCheckBox(label, isOn);
+		box.setName("switch:" + key);
+		box.setOpaque(false);
+		box.setFocusPainted(false);
+		box.setForeground(Brand.TEXT);
+		box.setFont(FontManager.getRunescapeSmallFont());
+		box.setBorder(new EmptyBorder(6, 0, 0, 0));
+		box.setAlignmentX(Component.LEFT_ALIGNMENT);
+		box.addActionListener(e -> listener.featureSwitched(key, box.isSelected()));
+		section.add(box);
+		section.add(text(line, Brand.MUTED));
+	}
 
 	/**
 	 * The header row, as on dream-chasers.cc: the site's Dream ♥ Chasers

@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.imageio.ImageIO;
@@ -84,6 +85,7 @@ public class DrmApiClient
 	private final String baseUrl;
 	private final String userAgent;
 	private final Supplier<String> tokenSupplier;
+	private final BooleanSupplier connected;
 	private final Clock clock;
 
 	private final Map<String, CacheEntry> cache = new ConcurrentHashMap<>();
@@ -112,10 +114,20 @@ public class DrmApiClient
 	}
 
 	public DrmApiClient(OkHttpClient http, Gson gson, String baseUrl, String userAgent,
-		Supplier<String> tokenSupplier, Clock clock)
+		Supplier<String> tokenSupplier, BooleanSupplier connected, Clock clock)
 	{
 		// never follow a 3xx: a redirect would take the client (and its IP, and a 307/308's POST body) off the API host the IP warning names
-		this.http = http.newBuilder().followRedirects(false).followSslRedirects(false).build();
+		OkHttpClient.Builder builder = http.newBuilder().followRedirects(false).followSslRedirects(false);
+		// the last word on Connect, for every request here: with it off, one that was already on its way stops too
+		builder.interceptors().add(0, chain ->
+		{
+			if (!connected.getAsBoolean())
+			{
+				throw new IOException("Connect is off");
+			}
+			return chain.proceed(chain.request());
+		});
+		this.http = builder.build();
 		// a short connect timeout, so a line whose IPv6 is broken moves on to IPv4 within
 		// JOIN_START_CONNECT_SECONDS instead of the client's usual wait
 		this.joinStartHttp = this.http.newBuilder().dns(preferIpv6(Dns.SYSTEM))
@@ -124,6 +136,7 @@ public class DrmApiClient
 		this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
 		this.userAgent = userAgent;
 		this.tokenSupplier = tokenSupplier;
+		this.connected = connected;
 		this.clock = clock;
 	}
 
@@ -328,6 +341,10 @@ public class DrmApiClient
 	/** Backs a path off after a failure; {@code response} is null when nothing came back. */
 	private void noteFailure(String path, Response response)
 	{
+		if (!connected.getAsBoolean())
+		{
+			return;     // Connect went off, the site didn't fail: nothing to back off from when it comes on again
+		}
 		refusals.remove(path);
 		int n = failures.merge(path, 1, Integer::sum);
 		Duration wait = BACKOFF_START.multipliedBy(1L << Math.min(n - 1, 10));

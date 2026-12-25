@@ -118,7 +118,7 @@ import okhttp3.OkHttpClient;
 )
 public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.Listener
 {
-	static final String VERSION = "0.5.9";
+	static final String VERSION = "0.6.0";
 	/** RuneLite's HTTP client puts its own "RuneLite/x.y.z" in front of this. */
 	static final String USER_AGENT = "DreamChasersClanPlugin/" + VERSION
 		+ " (+https://dream-chasers.cc; Discord: frederikuk)";
@@ -297,7 +297,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		signInDue = false;     // RuneLite reuses the instance: an earlier session's tick of Connect doesn't carry over
 		signInUnknownTicks = 0;
 		String apiBase = developerMode ? System.getProperty(API_PROPERTY, DrmApiClient.DEFAULT_BASE_URL) : DrmApiClient.DEFAULT_BASE_URL;
-		api = new DrmApiClient(okHttpClient, gson, apiBase, USER_AGENT, config::siteToken, Clock.systemUTC());
+		api = new DrmApiClient(okHttpClient, gson, apiBase, USER_AGENT, config::siteToken, config::connect, Clock.systemUTC());
 		// every site-given link is checked before the browser opens it
 		SafeLinks safeLinks = new SafeLinks(apiBase);
 
@@ -309,11 +309,9 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 			.priority(7)
 			.panel(panel)
 			.build();
-		if (config.showSidebar())
-		{
-			clientToolbar.addNavigation(navButton);
-		}
+		clientToolbar.addNavigation(navButton);
 
+		settleFeatures();     // before the panel reads them
 		raidStats = new RaidStats();
 		roster = new RosterSync();
 		panel.setCollapsed(config.collapsedSections());
@@ -322,6 +320,11 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		panel.setSplashEnabled(config.clanSplash());
 		panel.setSplashOptedIn(config.splashOptedIn());
 		panel.setTilesEnabled(config.tilePacks());
+		panel.setFeature(DreamChasersClanConfig.PBS_KEY, config.postPbs());
+		panel.setFeature(DreamChasersClanConfig.LOOT_KEY, config.postLoot());
+		panel.setFeature(DreamChasersClanConfig.LIVE_KC_KEY, config.liveCompetitionKc());
+		panel.setFeature(DreamChasersClanConfig.RAID_KEY, config.shareRaidStats());
+		panel.setFeature(DreamChasersClanConfig.ROSTER_KEY, config.officerRosterSync());
 		panel.setSignedInAs(signedInName());
 		if (client.getGameState() != GameState.LOGGED_IN)
 		{
@@ -331,9 +334,6 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		joinFlow = new JoinFlow(api, () -> ownClan, VERSION);
 		verifyFlow = new VerifyFlow(api, executor, Clock.systemUTC(), url -> safeLinks.open(url, safeLinks.site()),
 			() -> ownClan, VERSION);
-		// The old menu tick is gone; its stale value is ignored, and cleared here.
-		configManager.unsetConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.ENABLE_ALL_KEY);
-		refreshEnableAll();
 		// Only refreshes what is stale, and only while the panel is open. With Connect on, startUp
 		// and turning Connect on fetch once, and a login with collection log posting on fetches
 		// the Hall of Fame for the big-drop threshold.
@@ -470,6 +470,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 				rosterLine = null;
 				rosterAnswer = null;
 				rosterPending = false;
+				updateRosterStatus();     // and the officers' section goes until that is known
 			}
 		}
 	}
@@ -1071,6 +1072,21 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	public void onProfileChanged(ProfileChanged event)
 	{
 		signInDue = false;
+		settleFeatures();     // the new profile may not have been used with this version yet
+	}
+
+	/** RuneLite's Reset on the settings page: everything is off again, as on a new install. */
+	@Override
+	public void resetConfiguration()
+	{
+		settleFeatures();
+	}
+
+	/** Turns the clan features on the first time a new member connects; see {@link FirstConnect}. Overridden in tests. */
+	void settleFeatures()
+	{
+		FirstConnect.settle(key -> configManager.getConfiguration(DreamChasersClanConfig.GROUP, key),
+			(key, value) -> configManager.setConfiguration(DreamChasersClanConfig.GROUP, key, value));
 	}
 
 	/** Whether a tick still owes the sign-in that ticking Connect asked for. */
@@ -1647,6 +1663,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		{
 			return;
 		}
+		panel.setOfficer(officer);
 		boolean show = officer && config.connect() && config.officerRosterSync() && signedInName() != null;
 		String line = rosterLine;
 		if (show && line != null)
@@ -1929,15 +1946,16 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		if (DreamChasersClanConfig.CONNECT_KEY.equals(event.getKey()))
 		{
 			connectChanged(event.getOldValue(), event.getNewValue());     // ticked while signed out: sign in on a later tick
+			if (Boolean.parseBoolean(event.getNewValue()))
+			{
+				settleFeatures();
+			}
 		}
 		if (panel == null)
 		{
 			return;
 		}
-		if (EnableAll.isFeatureKey(event.getKey()))
-		{
-			refreshEnableAll();
-		}
+		panel.setFeature(event.getKey(), Boolean.parseBoolean(event.getNewValue()));
 		switch (event.getKey())
 		{
 			case DreamChasersClanConfig.CONNECT_KEY:
@@ -1988,75 +2006,9 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 			case DreamChasersClanConfig.SPLASH_OPTED_IN_KEY:
 				panel.setSplashOptedIn(config.splashOptedIn());
 				break;
-			case "showSidebar":
-				if (config.showSidebar())
-				{
-					clientToolbar.addNavigation(navButton);
-				}
-				else
-				{
-					clientToolbar.removeNavigation(navButton);
-				}
-				break;
 			default:
 				break;
 		}
-	}
-
-	// ---- Enable everything (the panel card) ----
-
-	private boolean featureOn(String key)
-	{
-		return Boolean.TRUE.equals(configManager.getConfiguration(DreamChasersClanConfig.GROUP, key, Boolean.class));
-	}
-
-	private void setFeature(String key, boolean on)
-	{
-		configManager.setConfiguration(DreamChasersClanConfig.GROUP, key, on);
-	}
-
-	private void markEnableAllSeen()
-	{
-		configManager.setConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.ENABLE_ALL_SEEN_KEY, EnableAll.seenAll());
-	}
-
-	/**
-	 * Shows the card while a feature is off that the member has not been shown.
-	 * With every feature on there is nothing to offer, so they count as seen.
-	 */
-	private void refreshEnableAll()
-	{
-		if (panel == null)
-		{
-			return;
-		}
-		if (EnableAll.allOn(this::featureOn))
-		{
-			markEnableAllSeen();
-		}
-		panel.setEnableAllOffered(EnableAll.offered(this::featureOn,
-			EnableAll.parseSeen(configManager.getConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.ENABLE_ALL_SEEN_KEY))),
-			EnableAll.offLabels(this::featureOn));
-	}
-
-	/** The card's Enable button (signed in only): every feature on. */
-	@Override
-	public void enableAll()
-	{
-		if (signedInName() != null)
-		{
-			EnableAll.setAll(this::setFeature, true);
-			markEnableAllSeen();
-			refreshEnableAll();
-		}
-	}
-
-	/** The card's "Not now": hide it until an update adds a feature. */
-	@Override
-	public void dismissEnableAll()
-	{
-		markEnableAllSeen();
-		refreshEnableAll();
 	}
 
 	// ---- DreamChasersPanel.Listener ----
@@ -2655,7 +2607,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		}
 		if (!config.clanSplash() || signedInName() == null)
 		{
-			panel.splashDone("Turn on Clan splash in the plugin settings first", true);
+			panel.splashDone("Sign in and turn on the Feature me button first", true);
 			return;
 		}
 		Instant now = Clock.systemUTC().instant();
@@ -2778,6 +2730,13 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	public void collapsedChanged(String keys)
 	{
 		configManager.setConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.COLLAPSED_KEY, keys);
+	}
+
+	/** A switch in the panel; {@link #onConfigChanged} does the rest. */
+	@Override
+	public void featureSwitched(String key, boolean on)
+	{
+		configManager.setConfiguration(DreamChasersClanConfig.GROUP, key, on);
 	}
 
 	@Override

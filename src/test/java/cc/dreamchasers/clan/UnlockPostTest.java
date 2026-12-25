@@ -25,7 +25,7 @@ public class UnlockPostTest
 	{
 		FakeHttp http = new FakeHttp();
 		http.reply(200, "{\"ok\":true,\"stored\":true}", null);
-		DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x",
+		DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x", () -> true,
 			new FakeHttp.MutableClock(AT));
 		DreamChasersClanPlugin p = new DreamChasersClanPlugin()
 		{

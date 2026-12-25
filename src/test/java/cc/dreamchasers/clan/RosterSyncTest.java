@@ -286,7 +286,7 @@ public class RosterSyncTest
 
 	private ApiResult<RosterResponse> post(FakeHttp fake, String token) throws Exception
 	{
-		DrmApiClient api = new DrmApiClient(fake.client, gson, "https://x/api/v1", "UA", () -> token,
+		DrmApiClient api = new DrmApiClient(fake.client, gson, "https://x/api/v1", "UA", () -> token, () -> true,
 			new FakeHttp.MutableClock(T0));
 		CompletableFuture<ApiResult<RosterResponse>> done = new CompletableFuture<>();
 		api.postAuthed(RosterSync.PATH, RosterSync.body("DRM Chasers", "Tadeko",

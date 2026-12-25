@@ -147,15 +147,9 @@ public class DreamChasersPanelTest
 		}
 
 		@Override
-		public void enableAll()
+		public void featureSwitched(String key, boolean on)
 		{
-			log.add("enableAll");
-		}
-
-		@Override
-		public void dismissEnableAll()
-		{
-			log.add("dismissEnableAll");
+			log.add("switch " + key + " " + on);
 		}
 	}
 
@@ -551,9 +545,9 @@ public class DreamChasersPanelTest
 		panel.setTilesEnabled(true);
 		panel.setLiveEnabled(true);
 		flush();
-		assertEquals(List.of("everything", "clogHint",
-			"events", "competition", "halloffame", "tiles", "live", "splash"), sectionNames(panel));
-		assertEquals(List.of("events", "competition", "halloffame", "tiles", "live"), DreamChasersPanel.SECTION_ORDER);
+		assertEquals(List.of("clogHint",
+			"events", "competition", "halloffame", "tiles", "live", "officers", "splash"), sectionNames(panel));
+		assertEquals(List.of("events", "competition", "halloffame", "tiles", "live", "officers"), DreamChasersPanel.SECTION_ORDER);
 
 		String text = allText(panel);
 		int at = -1;
@@ -1059,40 +1053,73 @@ public class DreamChasersPanelTest
 		assertFalse(allText(panel).contains("New addition notification"));
 	}
 
+	/** The switches on show, top down, as "key on" or "key off". */
+	private static List<String> switches(Container root)
+	{
+		List<String> out = new ArrayList<>();
+		for (Component c : root.getComponents())
+		{
+			if (c.isVisible() && c instanceof javax.swing.JCheckBox)
+			{
+				out.add(c.getName().substring("switch:".length()) + (((AbstractButton) c).isSelected() ? " on" : " off"));
+			}
+			else if (c.isVisible() && c instanceof Container)
+			{
+				out.addAll(switches((Container) c));
+			}
+		}
+		return out;
+	}
+
 	@Test
-	public void enableEverythingCardOnlyAfterSignInAndOnlyWhenOffered() throws Exception
+	public void eachSectionHoldsItsOwnSwitches() throws Exception
 	{
 		Calls calls = new Calls();
 		DreamChasersPanel panel = newPanel(calls);
+		flush();
+		assertEquals("nothing to switch before Connect", List.of(), switches(panel));
+
 		panel.setConnected(true);
-		panel.setEnableAllOffered(true, java.util.Arrays.asList("Connect", "PBs", "Collection log", "Live KC and XP", "Splash", "Tile packs", "DRM Live", "Raid stats"));
 		flush();
-		assertFalse("hidden before sign-in", visibleButton(panel, "Enable everything"));
+		assertEquals(List.of("liveCompetitionKc off", "postPbs off", "postLoot off", "tilePacks off", "clanSplash off"), switches(panel));
+
 		panel.setSignedInAs("Maho z h");
+		panel.setFeature("postPbs", true);
+		panel.setTilesEnabled(true);
+		panel.setLiveEnabled(true);
 		flush();
-		assertTrue("appears after sign-in", visibleButton(panel, "Enable everything"));
-		assertTrue("with a dismiss", visibleButton(panel, "Not now"));
-		assertTrue(allText(panel).contains("3rd-party server"));
-		assertTrue(allText(panel).contains("<b>Off:</b> Connect, PBs, Collection log, Live KC and XP, Splash, Tile packs, DRM Live, Raid stats. Not the stream consent or your model."));
-		// a feature toggled while the card shows: the list follows
-		panel.setEnableAllOffered(true, java.util.Arrays.asList("Splash", "Raid stats"));
+		assertEquals("raid stats only show with DRM Live on",
+			List.of("liveCompetitionKc off", "postPbs on", "postLoot off", "tilePacks on", "joinLive on", "shareRaidStats off", "clanSplash off"),
+			switches(panel));
+		assertEquals(List.of("postPbs on", "postLoot off"), switches((Container) named(panel, "section:halloffame")));
+
+		panel.setLiveEnabled(false);
+		panel.setFeature("postPbs", false);
 		flush();
-		assertTrue(allText(panel).contains("<b>Off:</b> Splash, Raid stats. Not"));
-		assertFalse(allText(panel).contains("PBs"));
-		click(panel, "Enable everything");
-		assertEquals("enableAll", calls.log.get(calls.log.size() - 1));
-		panel.setEnableAllOffered(false, java.util.Collections.<String>emptyList());
+		assertEquals(List.of("joinLive off"), switches((Container) named(panel, "section:live")));
+		assertEquals(List.of("postPbs off", "postLoot off"), switches((Container) named(panel, "section:halloffame")));
+
+		SwingUtilities.invokeAndWait(() -> ((AbstractButton) named(panel, "switch:postLoot")).doClick());
+		assertEquals("switch postLoot true", calls.log.get(calls.log.size() - 1));
+		SwingUtilities.invokeAndWait(() -> panel.toggleSection("halloffame"));
+		assertEquals("folded with its section", List.of(), switches((Container) named(panel, "section:halloffame")));
+	}
+
+	@Test
+	public void theRosterSwitchIsForSignedInOfficersOnly() throws Exception
+	{
+		DreamChasersPanel panel = newPanel(new Calls());
+		panel.setConnected(true);
+		panel.setOfficer(true);
 		flush();
-		assertFalse("hidden once the plugin says so", visibleButton(panel, "Enable everything"));
-		panel.setEnableAllOffered(true, java.util.Arrays.asList("Tile packs"));
+		assertFalse("signed out", named(panel, "section:officers").isVisible());
+		panel.setSignedInAs("Tadeko");
 		flush();
-		assertTrue("shown again for a later feature", visibleButton(panel, "Enable everything"));
-		click(panel, "Not now");
-		assertEquals("dismissEnableAll", calls.log.get(calls.log.size() - 1));
-		panel.setEnableAllOffered(true, java.util.Arrays.asList("Tile packs"));
-		panel.setSignedInAs(null);
+		assertEquals(List.of("officerRosterSync off"), switches((Container) named(panel, "section:officers")));
+		panel.setOfficer(false);
 		flush();
-		assertFalse("hidden again after sign-out", visibleButton(panel, "Enable everything"));
+		assertFalse("not an officer", named(panel, "section:officers").isVisible());
+		assertFalse(switches(panel).contains("officerRosterSync off"));
 	}
 
 	private static boolean visibleButton(Container root, String label) throws Exception
@@ -1135,7 +1162,7 @@ public class DreamChasersPanelTest
 		panel.setConnected(true);
 		panel.setSignedInAs("Maho z h");
 		flush();
-		assertTrue("off until the setting is on", allText(panel).contains("Turn on <b>Join DRM Live</b>"));
+		assertTrue("off until its switch is on", switches(panel).contains("joinLive off"));
 
 		panel.setLiveEnabled(true);
 		panel.showLive(new ApiResult<>(ApiResult.Status.OK,
@@ -1193,7 +1220,7 @@ public class DreamChasersPanelTest
 		DreamChasersPanel.SplashImage img = (DreamChasersPanel.SplashImage) named(panel, "splashImage");
 		assertEquals("its shape kept when drawn", 113, img.heightFor(201));
 		assertEquals("a fixed height, made for RuneLite's panel width", 127, img.getPreferredSize().height);
-		assertTrue("off until the setting is on", text.contains("Turn on <b>Clan splash</b>"));
+		assertTrue("off until its switch is on", switches(panel).contains("clanSplash off"));
 		assertFalse(text.contains("[Feature me on the clan splash]"));
 
 		panel.setSplashEnabled(true);
@@ -1238,14 +1265,14 @@ public class DreamChasersPanelTest
 		assertTrue(findNamed(panel, "splashResend") == null);
 		assertTrue(findNamed(panel, "splashView") != null);
 		assertTrue("no refresh icon: the rejected line says how to send a new pose",
-			allText(panel).contains("Turn on <b>Clan splash</b> in this plugin's settings to send a new pose."));
+			allText(panel).contains("Turn on the <b>Feature me button</b> to send a new pose."));
 
 		panel.showModelStatus(new ApiResult<>(ApiResult.Status.OK, GSON.fromJson(
 			"{\"featured\":{\"rsn\":\"x\",\"status\":\"rejected\"}}",
 			cc.dreamchasers.clan.api.ModelStatusResponse.class), NOW, null));
 		flush();
 		text = allText(panel);
-		assertTrue(text.contains("Your last pose couldn't be used. Turn on <b>Clan splash</b>"));
+		assertTrue(text.contains("Your last pose couldn't be used. Turn on the <b>Feature me button</b>"));
 		assertFalse("never asks for a pose there's no button for", text.contains("Stand still in game and send a new pose."));
 	}
 
@@ -1263,7 +1290,7 @@ public class DreamChasersPanelTest
 		DreamChasersPanel panel = newPanel(new Calls());
 		panel.setConnected(true);
 		flush();
-		assertFalse("off by default", allText(panel).contains("TILE PACKS"));
+		assertTrue("off by default", switches(panel).contains("tilePacks off"));
 		panel.setTilesEnabled(true);
 		String markers = "[{\"regionId\":12613,\"regionX\":32,\"regionY\":20,\"z\":0,\"color\":\"#FFFF0000\",\"label\":\"Stack\"}]";
 		panel.showTiles(new ApiResult<>(ApiResult.Status.OK, GSON.fromJson(
@@ -1285,7 +1312,8 @@ public class DreamChasersPanelTest
 		}
 		panel.setTilesEnabled(false);
 		flush();
-		assertFalse(allText(panel).contains("TILE PACKS"));
+		assertFalse("off again: only the switch is left", allText(panel).contains("ToB Maiden"));
+		assertTrue(switches(panel).contains("tilePacks off"));
 	}
 
 	/** The first component with this name, depth first; fails if there is none. */

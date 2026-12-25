@@ -80,6 +80,12 @@ public class SignInOnConnectTest
 		}
 
 		@Override
+		void settleFeatures()
+		{
+			// no stored settings here: FirstConnectTest has them
+		}
+
+		@Override
 		void clientTicks()
 		{
 			// no game here: the own clan record is scripted in reading

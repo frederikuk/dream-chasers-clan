@@ -34,7 +34,7 @@ public class JoinFlowTest
 
 	private final FakeHttp fake = new FakeHttp();
 	private final FakeHttp.MutableClock clock = new FakeHttp.MutableClock(Instant.parse("2026-11-03T20:00:00Z"));
-	private final DrmApiClient api = new DrmApiClient(fake.client, new Gson(), "https://x/api/v1", "UA", () -> "drm_pt_old", clock);
+	private final DrmApiClient api = new DrmApiClient(fake.client, new Gson(), "https://x/api/v1", "UA", () -> "drm_pt_old", () -> true, clock);
 	private final AtomicReference<OwnClan.Reading> reading = new AtomicReference<>(IN_CLAN);
 	private final JoinFlow flow = new JoinFlow(api, reading::get, "0.5.0");
 

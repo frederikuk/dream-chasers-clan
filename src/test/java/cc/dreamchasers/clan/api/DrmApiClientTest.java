@@ -38,7 +38,7 @@ public class DrmApiClientTest
 		http = new FakeHttp();
 		clock = new FakeHttp.MutableClock(Instant.parse("2026-11-01T12:00:00Z"));
 		token = null;
-		api = new DrmApiClient(http.client, new Gson(), BASE + "/", UA, () -> token, clock);
+		api = new DrmApiClient(http.client, new Gson(), BASE + "/", UA, () -> token, () -> true, clock);
 	}
 
 	private static <T> T await(Consumer<Consumer<T>> call) throws Exception

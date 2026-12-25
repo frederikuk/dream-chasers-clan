@@ -278,7 +278,7 @@ public class LiveKcTest
 	public void aKillOnALeaguesOrDeadmanWorldSendsNothing() throws Exception
 	{
 		FakeHttp http = new FakeHttp();
-		DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x",
+		DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x", () -> true,
 			new FakeHttp.MutableClock(Instant.parse("2026-11-22T12:00:00Z")));
 		http.reply(200, COMP, "public, max-age=300");
 		plugin(api, false).liveKc(new PbParser.KillCount("Vorkath", 301), "Lomaru", "dig", 1);
@@ -290,7 +290,7 @@ public class LiveKcTest
 	public void aCountForACompetitionBossIsPostedWithTheCachedCompetition() throws Exception
 	{
 		FakeHttp http = new FakeHttp();
-		DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x",
+		DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x", () -> true,
 			new FakeHttp.MutableClock(Instant.parse("2026-11-22T12:00:00Z")));
 		http.reply(200, COMP, "public, max-age=300");
 		http.reply(200, "{\"ok\":true,\"stored\":true}", null);
@@ -319,7 +319,7 @@ public class LiveKcTest
 	{
 		FakeHttp http = new FakeHttp();
 		FakeHttp.MutableClock clock = new FakeHttp.MutableClock(Instant.parse("2026-11-22T12:00:00Z"));
-		DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x",
+		DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x", () -> true,
 			clock);
 		http.reply(503, "{}", null);     // the first check fails, and there is no copy yet
 		http.reply(200, COMP, "public, max-age=300");
@@ -341,7 +341,7 @@ public class LiveKcTest
 	public void noCompetitionSendsNothing() throws Exception
 	{
 		FakeHttp http = new FakeHttp();
-		DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x",
+		DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x", () -> true,
 			new FakeHttp.MutableClock(Instant.parse("2026-11-22T12:00:00Z")));
 		http.reply(200, "{\"apiVersion\":1,\"status\":\"none\",\"competition\":null,\"kcBosses\":[]}", "public, max-age=300");
 		DreamChasersClanPlugin p = plugin(api);

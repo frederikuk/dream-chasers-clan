@@ -129,7 +129,7 @@ public class LiveXpPluginTest
 
 	private static DrmApiClient api(FakeHttp http)
 	{
-		return new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x",
+		return new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA", () -> "drm_pt_x", () -> true,
 			new FakeHttp.MutableClock(Instant.parse("2026-11-23T12:00:00Z")));
 	}
 

@@ -25,28 +25,27 @@ answer once it's done, or "Turn on Connect to dream-chasers.cc in the plugin
 settings." while Connect is off.
 
 Top to bottom the panel runs: the status line, **Events**, **Competition**,
-**Hall of Fame**, **Tile packs**, **DRM Live**, and the **Clan splash** across
-the full width at the bottom.
-Two opt-in extras sit in the same panel: **DRM Live** (get on the clan stream)
-and the **Clan splash** (be the featured member's statue). Further opt-ins post
-your own personal bests and new collection log slots to the clan's Hall of Fame,
-share your raid stats while you're on DRM Live, and copy the clan's tile packs.
+**Hall of Fame**, **Tile packs**, **DRM Live**, **Officers** (officers only),
+and the **Clan splash** across the full width at the bottom. Click a section's
+title to fold it. Each feature's on/off switch is at the foot of its section,
+with a line saying what it sends.
 
 ![Signed in](docs/panel-signed-in.png) ![Not signed in](docs/panel-signed-out.png)
 
 ## Settings
 
-Every setting that talks to dream-chasers.cc is off until you turn it on, and RuneLite shows its IP-address warning.
+The plugin has one setting, **Connect to dream-chasers.cc**. It is off until you tick it, and RuneLite shows its IP-address warning.
 
-1. Tick **Connect to dream-chasers.cc** first, and sign in (see Sign in, below).
-2. Press **Enable everything** on the panel card, or tick the extras you want.
-3. Hover a setting to see what it sends.
+1. Tick **Connect to dream-chasers.cc** and sign in (see Sign in, below).
+2. Switch off any part you don't want in the sidebar panel.
 
-**Enable everything** never agrees to the DRM Live consent or sends your character; those stay their own buttons. **Not now** hides the card until an update adds a feature.
+With Connect off, nothing is sent or fetched at all.
 
-### Setting details
+**The first time you connect**, these come on: Post personal bests, Post collection log, Live KC and XP, Tile packs, DRM Live and the Feature me button. Share raid stats and the officers' Roster sync stay off until you switch them on. Connecting never agrees to the DRM Live consent or sends your character; those stay their own buttons.
 
-**Enable everything** turns on Connect, Post personal bests, Post collection log, Live competition KC and XP, Clan splash, Clan tile packs, Join DRM Live and Share raid stats.
+**Used the plugin before 0.6.0?** Everything you had on stays on and everything you had off stays off. Switching Connect off and on again keeps your choices too.
+
+### What each part does
 
 - **Connect to dream-chasers.cc** (off by default). Nothing is fetched until you
   turn this on; the panel never turns it on by itself. As with every plugin
@@ -55,23 +54,22 @@ Every setting that talks to dream-chasers.cc is off until you turn it on, and Ru
   tick it. Ticking it while signed out also signs you in: once you're logged in
   to the game, your browser opens dream-chasers.cc to sign in with Discord
   (see Sign in, below). It reads only your own clan record.
-- **Officer roster sync** (off by default, officers only). When you close the
+- **Roster sync** (Officers section, off by default, officers only). When you close the
   clan **Members** screen in game, the plugin sends the clan's member list
   (names and rank titles, nothing else) to dream-chasers.cc, which updates the
-  clan's Wise Old Man group. See Officer roster sync (below). Same
-  IP-address warning. **Enable everything** leaves it alone.
-- **Join DRM Live** (off by default). Shows the DRM Live section (below). Same
-  IP-address warning.
-- **Clan splash** (off by default). Shows the **Feature me on the clan
-  splash** button (below). Same IP-address warning.
-- **Post personal bests** (off by default). When the game tells you a boss,
+  clan's Wise Old Man group. See Officer roster sync (below).
+- **DRM Live** (DRM Live section). Shows the state of the show and lets you
+  join (below).
+- **Feature me button** (Clan splash section). Shows the **Feature me on the
+  clan splash** button (below).
+- **Post personal bests** (Hall of Fame section). When the game tells you a boss,
   raid or Sailing Barracuda Trial time ("Fight duration: … (new personal best)", raid completion times),
   the plugin sends it to the clan's Hall of Fame: boss, time, kill count, team
   size where the game gives it, your RSN and your hashed account id (see
   Verify for Discord). The PBs RuneLite already knows
   (its !pb store) are sent too, at most once a day (again if you switch accounts that day) and only when they've changed, so you don't have to re-kill every boss. Only your own kills, and only
-  while you're connected. Same IP-address warning.
-- **Post collection log** (off by default). Each new collection log slot goes
+  while you're connected.
+- **Post collection log** (Hall of Fame section). Each new collection log slot goes
   to the clan's Hall of Fame, with where it came from, your RSN and your hashed
   account id. Turn on the game's own
   setting **Collection log - New addition notification** (Settings, Chat; chat,
@@ -84,8 +82,8 @@ Every setting that talks to dream-chasers.cc is off until you turn it on, and Ru
   aren't collection log slots, so the plugin watches your own inventory for
   them instead: an Ancient blood ornament kit (Blorva) or an assembled
   Purifying sigil (Radiant oathplate) arriving is sent once, with your RSN and
-  hashed account id (not when you take one out of the bank). Same IP-address warning.
-- **Live competition KC and XP** (off by default). While a clan competition on a
+  hashed account id (not when you take one out of the bank).
+- **Live KC and XP** (Competition section). While a clan competition on a
   boss or raid is running, each kill-count line the game gives you for that
   boss ("Your Vorkath kill count is: 301.") sends the boss and the count to
   dream-chasers.cc, so the standings move as you kill. Wise Old Man stays the
@@ -101,20 +99,17 @@ Every setting that talks to dream-chasers.cc is off until you turn it on, and Ru
   how often, 5 minutes today; the plugin never sends more than once every 2
   minutes) and only when it has gone up since the last send. If the site's
   daily limit is reached, the XP only goes with the log-out notice until the
-  next day (UTC). Same IP-address warning. (The setting's key is unchanged, so
-  it stays on for anyone who had Live competition KC on.)
-- **Share raid stats on DRM Live** (off by default). While you're on the clan
+  next day (UTC).
+- **Share raid stats** (DRM Live section, off by default). While you're on the clan
   stream and inside Chambers of Xeric, Theatre of Blood or Tombs of Amascut,
   the plugin sends your own hitpoints, prayer and inventory to dream-chasers.cc
   at most every 5 seconds, for a small box on your stream tile. Nothing about
-  other players. It needs the stream consent, and the site keeps nothing. Same
-  IP-address warning.
-- **Clan tile packs** (off by default). Lists the clan's ground-marker packs
+  other players. It needs the stream consent, and the site keeps nothing.
+- **Tile packs** (Tile packs section). Lists the clan's ground-marker packs
   (published by officers) with a **Copy** button. Copy a pack, then in game
   right-click the world map orb and use RuneLite's own Ground Markers
   **Import**. The plugin only uses the clipboard; it never changes Ground
-  Markers' settings itself. Same IP-address warning.
-- **Show sidebar button**.
+  Markers' settings itself.
 
 The clan's PB and loot feeds live on the site
 ([dream-chasers.cc/hall-of-fame](https://dream-chasers.cc/hall-of-fame)), not
@@ -180,7 +175,7 @@ With posting turned on, your PBs, old PBs, collection log slots and big drops
 (and, with your RSN as the sender, clanmates' slots from the clan chat)
 carry the same hashed account id, so the site can tell they come from the
 account that verified.
-They and live competition KC also carry your own account type as the game
+They and Live KC and XP also carry your own account type as the game
 gives it (normal, ironman, ultimate, hardcore or a group ironman type), so the
 clan's pages show the right one before Wise Old Man has caught up. Never
 anyone else's.
@@ -188,7 +183,7 @@ anyone else's.
 ## Officer roster sync
 
 For officers (Summoner, Illusionist, Wizard, Warlock, Necromancer and up). With
-**Officer roster sync** on and the panel signed in, closing the clan
+**Roster sync** on (in the panel's Officers section) and the panel signed in, closing the clan
 **Members** screen (Clan settings, Members: where you rank someone up) sends
 the clan's member list to dream-chasers.cc, and the site updates the Wise Old
 Man group. A rank-up to Gnome Child reaches the site within seconds, with no
@@ -203,7 +198,7 @@ reads.
   busy or couldn't be reached, the same list goes once more a minute later.
 - The player menu (top right of the panel) shows "Roster sync is on". If the
   site says you're not an officer, the sync stops until you log in again or
-  tick the setting again, and the menu shows "Roster sync is off".
+  switch it on again, and the menu shows "Roster sync is off".
 
 ## Signing out
 
@@ -212,7 +207,7 @@ player menu (top right of the panel) revokes it, and you can also revoke it on d
 
 ## DRM Live: get on the clan stream
 
-With **Join DRM Live** on and the panel connected, the DRM Live section shows
+With **DRM Live** on in the panel, the DRM Live section shows
 whether a show is live or open for guests.
 
 1. The first time, it shows the stream consent: your game screen and voice go
@@ -235,7 +230,7 @@ Once connected, the panel shows today's featured member: their character as the
 dragonstone statue holding the Compass and Heart, with "Featured: <name>". A new
 member is picked once a day from everyone who opted in.
 
-To put yourself in, turn on **Clan splash**, then:
+To put yourself in, keep the **Feature me button** on in the Clan splash section, then:
 
 1. Read the note in the panel: your character's 3D shape, gear included, goes
    to dream-chasers.cc, and it's shown to the clan with your RSN, in the panel,
