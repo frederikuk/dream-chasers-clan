@@ -1273,6 +1273,130 @@ public class DreamChasersPanelTest
 		assertFalse("consent withdrawn: folded again", allText(panel).contains("bank PIN"));
 	}
 
+	/**
+	 * Every text on the panel, laid out at RuneLite's PANEL_WIDTH (225 px; the client gives it 235 with a scroll bar, 242
+	 * without), is no wider than the room it has.
+	 * The span is the text's own: a word that can't wrap, or a column that is too wide, makes it larger.
+	 */
+	private static void assertNothingCutOff(DreamChasersPanel panel, String name) throws Exception
+	{
+		snapshot(panel, name);
+		List<String> cut = new ArrayList<>();
+		SwingUtilities.invokeAndWait(() -> cutOff(panel, cut));
+		assertEquals(name, new ArrayList<String>(), cut);
+	}
+
+	private static void cutOff(Container c, List<String> cut)
+	{
+		for (Component k : c.getComponents())
+		{
+			if (!k.isVisible())
+			{
+				continue;
+			}
+			if (k instanceof JLabel && ((JLabel) k).getClientProperty("html") != null)
+			{
+				JLabel l = (JLabel) k;
+				float text = ((javax.swing.text.View) l.getClientProperty("html")).getMinimumSpan(javax.swing.text.View.X_AXIS);
+				int room = l.getWidth() - l.getInsets().left - l.getInsets().right;
+				if (text > room)
+				{
+					cut.add(Math.round(text) + " px in " + room + ": " + l.getText());
+				}
+			}
+			if (k instanceof Container)
+			{
+				cutOff((Container) k, cut);
+			}
+		}
+	}
+
+	private static final String LONG_LINK = "https://dream-chasers.cc/a-page-with-a-very-long-address/and-more-of-it?x=1&y=2";
+	private static final String LONG_WORD = "Wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww";
+
+	@Test
+	public void thePrivacyLinkInTheStreamConsentIsReadableWhole() throws Exception
+	{
+		DreamChasersPanel panel = newPanel(new Calls());
+		panel.setConnected(true);
+		panel.setSignedInAs("Maho z h");
+		// the site's own words, web/plugin_ext.js
+		panel.showLive(new ApiResult<>(ApiResult.Status.OK, GSON.fromJson("{\"consent\":{\"version\":\"2026-12-18\",\"title\":\"Before you talk on DRM Live\","
+			+ "\"lines\":[\"Your voice, Discord name and any screen you share go out live on YouTube, and the recording stays there.\","
+			+ "\"Withdraw any time with /stream-consent withdraw, or Withdraw in the clan plugin: you are muted again straight away.\","
+			+ "\"Want a clip taken down? Ask any officer.\",\"You need to be 13 or over. Privacy note: https://dream-chasers.cc/privacy\"]},"
+			+ "\"consented\":false,\"status\":{\"show\":\"open\",\"slotsFree\":3}}", cc.dreamchasers.clan.api.LiveResponse.class), NOW, null));
+		flush();
+		click(panel, "Join the stream");
+		assertTrue("the link stays in one piece", allText(panel).contains("nowrap'>https://dream-chasers.cc/privacy</span>"));
+		assertNothingCutOff(panel, "live-consent");
+	}
+
+	@Test
+	public void longWordsAndLinksFromTheSiteAreReadableWhole() throws Exception
+	{
+		for (String word : new String[]{LONG_LINK, LONG_WORD, "a " + LONG_WORD + " b", "<&>" + LONG_WORD})
+		{
+			DreamChasersPanel panel = newPanel(new Calls());
+			panel.setConnected(true);
+			panel.setSignedInAs("Maho z h");
+			String j = GSON.toJson(word);
+			panel.showEvents(new ApiResult<>(ApiResult.Status.OK, GSON.fromJson("{\"events\":[{\"id\":\"1\",\"title\":" + j + ",\"startsAt\":\"2026-11-02T19:00:00Z\",\"where\":"
+				+ j + ",\"host\":" + j + ",\"details\":" + j + "},{\"id\":\"2\",\"title\":" + j + ",\"startsAt\":\"2026-11-04T19:00:00Z\"}]}", EventsResponse.class), NOW, null));
+			panel.showTiles(new ApiResult<>(ApiResult.Status.OK, GSON.fromJson("{\"packs\":[{\"id\":\"t\",\"name\":" + j + ",\"description\":" + j
+				+ ",\"count\":1,\"markers\":[{\"regionId\":1,\"regionX\":1,\"regionY\":1,\"z\":0}]}]}", cc.dreamchasers.clan.api.TilesResponse.class), NOW, null));
+			panel.showLive(new ApiResult<>(ApiResult.Status.OK, GSON.fromJson("{\"consent\":{\"version\":\"1\",\"title\":" + j + ",\"lines\":[" + j
+				+ "]},\"consented\":false,\"status\":{\"show\":\"off\",\"note\":" + j + "}}", cc.dreamchasers.clan.api.LiveResponse.class), NOW, null));
+			panel.liveDone(null, false, word, true);
+			panel.splashDone(word, true);
+			panel.setNotVerified(word);
+			flush();
+			click(panel, "Join the stream");
+			assertNothingCutOff(panel, "long-words");
+		}
+	}
+
+	@Test
+	public void everyFixedTextFitsThePanel() throws Exception
+	{
+		DreamChasersPanel panel = newPanel(new Calls());
+		assertNothingCutOff(panel, "fits-off");
+		panel.setConnected(true);
+		panel.setSignedInAs("Maho z h");
+		panel.setClogHint(true);
+		panel.showEvents(ok("events.json", EventsResponse.class));
+		panel.showCompetition(ok("competition.json", CompetitionResponse.class));
+		panel.showHallOfFame(ok("hall-of-fame.json", HallOfFameResponse.class));
+		flush();
+		click(panel, "Feature me on the clan splash");
+		assertNothingCutOff(panel, "fits-splash-consent");
+		// opted in, and the featured member couldn't be loaded: the message shares its row with three icons
+		panel.setSplashOptedIn(true);
+		panel.showFeatured(new ApiResult<>(ApiResult.Status.ERROR, null, NOW, "Couldn't reach dream-chasers.cc just now. Trying again soon."));
+		flush();
+		assertTrue(allText(panel).contains("Trying again soon"));
+		assertNothingCutOff(panel, "fits-splash-row");
+	}
+
+	@Test
+	public void onlyAWordTooLongForItsBoxIsBroken()
+	{
+		String short1 = "<b>Mass Zulrah</b><br>/stream-consent withdraw &amp; more <font color='#fff'>https://dream-chasers.cc/privacy</font>";
+		assertEquals(short1, Widgets.breakLongWords(short1, 192));
+		String link = Widgets.esc(LONG_LINK);
+		String broken = Widgets.breakLongWords(link, 192);
+		assertTrue(broken, broken.contains("<br>"));
+		assertEquals("nothing is lost or split inside an entity", link, broken.replace("<br>", ""));
+		for (String line : broken.split("<br>"))
+		{
+			assertTrue("a link breaks after a slash or a dash: " + line, line.endsWith("/") || line.endsWith("-") || broken.endsWith(line));
+		}
+		// two halves of one word with a tag between them are still one word
+		String half = LONG_WORD.substring(0, 20);
+		assertTrue(Widgets.breakLongWords("<b>" + half + "</b>" + half, 192).contains("<br>"));
+		assertEquals("a new line starts a new word", "<b>" + half + "</b><br>" + half, Widgets.breakLongWords("<b>" + half + "</b><br>" + half, 192));
+	}
+
 	@Test
 	public void splashShowsTheFeaturedMemberThenAsksBeforeSending() throws Exception
 	{

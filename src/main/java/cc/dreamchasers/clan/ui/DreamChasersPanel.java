@@ -1455,7 +1455,8 @@ public class DreamChasersPanel extends PluginPanel
 			: fr != null && f == null ? esc(fr.getMessage()) : null;
 		if (who != null)
 		{
-			JLabel name = new JLabel(html(who));
+			// beside the three icons: 18 px each, with 4 px around them and before them
+			JLabel name = new JLabel(html(who, mine ? TEXT_ROOM - 3 * 18 - 5 * 4 : TEXT_ROOM));
 			name.setForeground(featuredImage != null ? Brand.GOLD : Brand.MUTED);
 			name.setFont(FontManager.getRunescapeSmallFont());
 			name.setName("splashName");

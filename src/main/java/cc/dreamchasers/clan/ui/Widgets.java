@@ -12,6 +12,9 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.FontMetrics;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -20,11 +23,18 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.PluginPanel;
 
 /** The panel's building blocks, in the brand. */
 final class Widgets
 {
-	static final int TEXT_WIDTH = 150;
+	/** Pixels a section leaves for text: the panel, less 8 px each side and the section's own bar and padding (2 + 8 + 6). */
+	static final int TEXT_ROOM = PluginPanel.PANEL_WIDTH - 16 - 16;
+
+	/** Swing's HTML draws one CSS px as 1.3 screen px. Rounded down: a column wider than its room is cut off at the right. */
+	static final int TEXT_WIDTH = cssPx(TEXT_ROOM);
+
+	private static final double CSS_PX = 1.3;
 
 	private Widgets()
 	{
@@ -106,8 +116,98 @@ final class Widgets
 
 	static String html(String body)
 	{
-		return "<html><body style='width:" + TEXT_WIDTH + "px'>" + body + "</body></html>";
+		return html(body, TEXT_ROOM);
 	}
+
+	/** For text with only {@code room} screen pixels, such as beside buttons. */
+	static String html(String body, int room)
+	{
+		String fits = breakLongWords(body, (int) (cssPx(room) * CSS_PX));
+		// a link that fits on a line of its own stays in one piece; Swing would break it after a dot
+		return "<html><body style='width:" + cssPx(room) + "px'>" + LINK.matcher(fits).replaceAll("<span style='white-space:nowrap'>$0</span>")
+			+ "</body></html>";
+	}
+
+	private static int cssPx(int screenPx)
+	{
+		return (int) (screenPx / CSS_PX);
+	}
+
+	/**
+	 * Swing's HTML can't be relied on to break inside a word, and one that stays wider than the column widens the whole
+	 * text past the panel's edge. So a word too long for {@code px} gets line breaks, after a slash or dash where it has one.
+	 */
+	static String breakLongWords(String body, int px)
+	{
+		FontMetrics plain = METRICS.getFontMetrics(FontManager.getRunescapeSmallFont());
+		FontMetrics bold = METRICS.getFontMetrics(FontManager.getRunescapeSmallFont().deriveFont(Font.BOLD));
+		StringBuilder out = new StringBuilder(body.length() + 16);
+		int width = 0;          // of the word so far
+		int breakAt = -1;       // the last good place in it, as a position in out
+		int sinceBreak = 0;     // the width after that place
+		int i = 0;
+		while (i < body.length())
+		{
+			char ch = body.charAt(i);
+			int end;
+			if (ch == '<' && (end = body.indexOf('>', i)) >= 0)
+			{
+				String tag = body.substring(i, ++end);
+				out.append(tag);
+				i = end;
+				if (!INLINE_TAG.matcher(tag).matches())
+				{
+					width = sinceBreak = 0;
+					breakAt = -1;
+				}
+				continue;
+			}
+			String shown;
+			Matcher entity = ENTITY.matcher(body).region(i, body.length());
+			if (entity.lookingAt())
+			{
+				end = entity.end();
+				shown = "&amp;".equals(entity.group()) ? "&" : "W";     // the widest letter for the rest
+			}
+			else
+			{
+				end = body.offsetByCodePoints(i, 1);
+				shown = body.substring(i, end);
+			}
+			if (Character.isWhitespace(ch))
+			{
+				out.append(ch);
+				i = end;
+				width = sinceBreak = 0;
+				breakAt = -1;
+				continue;
+			}
+			int w = Math.max(plain.stringWidth(shown), bold.stringWidth(shown));
+			if (width > 0 && width + w > px)
+			{
+				boolean good = breakAt >= 0;
+				out.insert(good ? breakAt : out.length(), "<br>");
+				width = good ? sinceBreak : 0;
+				breakAt = -1;
+				sinceBreak = 0;
+			}
+			out.append(body, i, end);
+			width += w;
+			sinceBreak += w;
+			if (ch == '/' || ch == '-')
+			{
+				breakAt = out.length();
+				sinceBreak = 0;
+			}
+			i = end;
+		}
+		return out.toString();
+	}
+
+	private static final JLabel METRICS = new JLabel();
+	private static final Pattern LINK = Pattern.compile("https?://[^\\s<]+");
+	private static final Pattern INLINE_TAG = Pattern.compile("</?(b|i|u|font)( [^>]*)?>");
+	private static final Pattern ENTITY = Pattern.compile("&#?\\w+;");
 
 	static String muted(String htmlBody)
 	{
