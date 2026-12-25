@@ -265,6 +265,11 @@ gradlew.bat run -PdrmclanApi=https://staging.dream-chasers.cc/api/v1
 Logging into the dev client with a Jagex account: see
 [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts).
 
+For a release, change the version in three places: `version=` in
+`runelite-plugin.properties` (the Plugin Hub shows this one, or a commit code
+if it's missing), `build.gradle` and `DreamChasersClanPlugin.VERSION`. A test
+checks they match.
+
 ## Licence
 
 BSD 2-Clause, see [LICENSE](LICENSE).
