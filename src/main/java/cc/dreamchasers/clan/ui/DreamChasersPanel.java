@@ -93,6 +93,9 @@ public class DreamChasersPanel extends PluginPanel
 		+ "&bull; The same model is your profile picture and 3D view on your clan profile on the site.<br>"
 		+ "&bull; Press the <b>x</b> in the splash row (Remove me from the clan splash) at any time: the site deletes your model and splash, and your profile stops using it.<br>"
 		+ "Stand still in game, then press the button.";
+	/** RuneLite's own line for a setting that talks to another server, on every switch that sends something. */
+	static final String IP_WARNING = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers.";
+	private static final String WHO = "Your RSN, hashed account id and account type go with it.";
 	/** The player button in the header's top right corner, like the site's account icon. */
 	static final int PLAYER_SIZE = 30;
 	/**
@@ -187,7 +190,7 @@ public class DreamChasersPanel extends PluginPanel
 	private final Timer ticker;
 
 	private boolean connected;
-	/** The config keys of the switches that are on (DRM Live, the splash and tile packs keep their own flag). */
+	/** The config keys of the switches that are on. */
 	private final Set<String> on = new HashSet<>();
 	/** The own clan record says officer or up: only they see the officers' section. */
 	private boolean officer;
@@ -231,14 +234,14 @@ public class DreamChasersPanel extends PluginPanel
 	private String verifyWaitCode;
 	private String verifyWaitHint;
 	// DRM Live
-	private boolean liveEnabled;
 	private ApiResult<LiveResponse> liveResult;
 	private LiveJoinResponse liveJoin;
 	private boolean liveBusy;
 	private String liveMessage;
 	private boolean liveMessageIsError;
+	/** Join was pressed before the stream consent: its text and Agree show. */
+	private boolean liveConsentOpen;
 	// clan splash
-	private boolean splashEnabled;
 	private boolean splashOptedIn;
 	private ApiResult<FeaturedResponse> featuredResult;
 	private String featuredImageRsn;
@@ -247,8 +250,9 @@ public class DreamChasersPanel extends PluginPanel
 	private boolean splashBusy;
 	private String splashMessage;
 	private boolean splashMessageIsError;
+	/** Feature me was pressed once: what it sends shows, and the next press sends. */
+	private boolean splashNoteOpen;
 	// clan tile packs
-	private boolean tilesEnabled;
 	private ApiResult<TilesResponse> tilesResult;
 	private String tilesMessage;
 
@@ -335,6 +339,8 @@ public class DreamChasersPanel extends PluginPanel
 				linksResult = null;
 				liveResult = null;
 				liveJoin = null;
+				liveConsentOpen = false;
+				splashNoteOpen = false;
 				modelStatus = null;
 				tilesResult = null;
 			}
@@ -393,6 +399,8 @@ public class DreamChasersPanel extends PluginPanel
 			{
 				liveResult = null;
 				liveJoin = null;
+				liveConsentOpen = false;
+				splashNoteOpen = false;
 				modelStatus = null;
 			}
 			renderAll();
@@ -426,21 +434,6 @@ public class DreamChasersPanel extends PluginPanel
 			hallOfFameResult = result;
 			renderHallOfFame();
 			renderStatus();
-		});
-	}
-
-	/** Clan tile packs: the setting is on. */
-	public void setTilesEnabled(boolean enabled)
-	{
-		onEdt(() ->
-		{
-			tilesEnabled = enabled;
-			if (!enabled)
-			{
-				tilesResult = null;
-				tilesMessage = null;
-			}
-			renderTiles();
 		});
 	}
 
@@ -736,19 +729,10 @@ public class DreamChasersPanel extends PluginPanel
 		verifyMessageIsBlocker = false;
 	}
 
-	public void setLiveEnabled(boolean enabled)
-	{
-		onEdt(() ->
-		{
-			liveEnabled = enabled;
-			renderLive();
-		});
-	}
-
 	/** Whether the DRM Live section is on screen, so the plugin knows to poll it. */
 	public boolean isLiveShown()
 	{
-		return liveEnabled && connected && signedInAs != null && isShowing();
+		return connected && signedInAs != null && isShowing();
 	}
 
 	public void showLive(ApiResult<LiveResponse> result)
@@ -756,6 +740,10 @@ public class DreamChasersPanel extends PluginPanel
 		onEdt(() ->
 		{
 			liveResult = result;
+			if (result.getValue() != null && result.getValue().isConsented())
+			{
+				liveConsentOpen = false;     // withdrawn later, it is asked for afresh
+			}
 			renderLive();
 		});
 	}
@@ -779,20 +767,12 @@ public class DreamChasersPanel extends PluginPanel
 		});
 	}
 
-	public void setSplashEnabled(boolean enabled)
-	{
-		onEdt(() ->
-		{
-			splashEnabled = enabled;
-			renderSplash();
-		});
-	}
-
 	public void setSplashOptedIn(boolean optedIn)
 	{
 		onEdt(() ->
 		{
 			splashOptedIn = optedIn;
+			splashNoteOpen = false;
 			if (!optedIn)
 			{
 				modelStatus = null;
@@ -1278,8 +1258,8 @@ public class DreamChasersPanel extends PluginPanel
 	}
 
 	/**
-	 * DRM Live: the show's state, the stream consent (every time until
-	 * agreed), then this member's own stream link, the voice channel, short
+	 * DRM Live: the show's state, the stream consent (on pressing Join, every
+	 * time until agreed), then this member's own stream link, the voice channel, short
 	 * steps and Leave. The plugin only opens links; it never captures the game.
 	 */
 	private void renderLive()
@@ -1297,16 +1277,12 @@ public class DreamChasersPanel extends PluginPanel
 			done(live);
 			return;
 		}
-		if (liveEnabled)
+		liveBody();
+		if (liveResult != null && liveResult.getValue() != null && liveResult.getValue().isConsented())
 		{
-			liveBody();
-		}
-		addSwitch(live, DreamChasersClanConfig.LIVE_KEY, liveEnabled, "DRM Live",
-			"Checks for a show and lets you join. Joining sends your RSN.");
-		if (liveEnabled)
-		{
-			addSwitch(live, DreamChasersClanConfig.RAID_KEY, on.contains(DreamChasersClanConfig.RAID_KEY), "Share raid stats",
-				"In a raid, once you've joined the stream: sends your HP, prayer and inventory.");
+			addSwitch(live, DreamChasersClanConfig.RAID_KEY, "Share raid stats",
+				"While you're on the stream and inside Chambers of Xeric, Theatre of Blood or Tombs of Amascut, sends your own "
+					+ "hitpoints, prayer and inventory, at most every 5 seconds, for the box on your stream tile.");
 		}
 		done(live);
 	}
@@ -1362,7 +1338,17 @@ public class DreamChasersPanel extends PluginPanel
 		else if (!lr.isConsented())
 		{
 			LiveResponse.Consent c = lr.getConsent();
-			if (c != null && c.getLines() != null)
+			if (c != null && c.getLines() != null && !liveConsentOpen)
+			{
+				JPanel b = row();
+				b.add(primary("Join the stream", () ->
+				{
+					liveConsentOpen = true;
+					renderLive();
+				}));
+				live.add(b);
+			}
+			else if (c != null && c.getLines() != null)
 			{
 				StringBuilder sb = new StringBuilder("<b>").append(esc(notBlank(c.getTitle()) ? c.getTitle() : "Before you go on stream")).append("</b>");
 				for (String line : c.getLines())
@@ -1410,8 +1396,8 @@ public class DreamChasersPanel extends PluginPanel
 
 	/**
 	 * Clan splash: today's featured member, then this member's own entry:
-	 * the consent and Feature me, or where their splash stands and Remove me.
-	 * Remove me shows whenever they're in, even with the setting off.
+	 * Feature me (the first press shows what it sends, the next one sends), or
+	 * where their splash stands and Remove me.
 	 */
 	private void renderSplash()
 	{
@@ -1459,11 +1445,8 @@ public class DreamChasersPanel extends PluginPanel
 		{
 			JPanel icons = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 4, 0));
 			icons.setOpaque(false);
-			if (splashEnabled)
-			{
-				icons.add(iconButton("splashResend", ICON_REFRESH, "Send a new pose (stand still in game first)",
-					() -> splashAction(listener::featureMe)));
-			}
+			icons.add(iconButton("splashResend", ICON_REFRESH, "Send a new pose (stand still in game first)",
+				() -> splashAction(listener::featureMe)));
 			icons.add(iconButton("splashRemove", ICON_REMOVE, "Remove me from the clan splash",
 				() -> splashAction(listener::removeMe)));
 			icons.add(iconButton("splashView", ICON_VIEW, splashViewTip(st), this::viewMySplash));
@@ -1482,19 +1465,18 @@ public class DreamChasersPanel extends PluginPanel
 				// only what needs the member: a pose the splash maker couldn't use
 				if ("rejected".equals(st))
 				{
-					// the refresh icon that sends a new pose is only there with the switch below on
-					String again = splashEnabled ? "Stand still in game and send a new pose."
-						: "Turn on the <b>Feature me button</b> to send a new pose.";
 					bottom.add(text("Your last pose couldn't be used"
-						+ (notBlank(ms.getReason()) ? ": " + esc(ms.getReason()) + "." + (splashEnabled ? "" : " " + again)
-						: ". " + again), Brand.WARN));
+						+ (notBlank(ms.getReason()) ? ": " + esc(ms.getReason()) + "." : ". Stand still in game and send a new pose."), Brand.WARN));
 				}
 			}
-			else if (splashEnabled)
+			else
 			{
-				bottom.add(text(SPLASH_CONSENT, Brand.TEXT));
+				if (splashNoteOpen)
+				{
+					bottom.add(text(SPLASH_CONSENT, Brand.TEXT));
+				}
 				JPanel b = row();
-				b.add(primary("Feature me on the clan splash", () -> splashAction(listener::featureMe)));
+				b.add(primary("Feature me on the clan splash", this::featureMePressed));
 				bottom.add(b);
 			}
 			if (splashBusy)
@@ -1506,10 +1488,21 @@ public class DreamChasersPanel extends PluginPanel
 				bottom.add(text(esc(splashMessage), splashMessageIsError ? Brand.WARN : Brand.MUTED));
 			}
 		}
-		addSwitch(bottom, DreamChasersClanConfig.SPLASH_KEY, splashEnabled, "Feature me button",
-			"Sends your character's 3D shape, only when you press it.");
 		splash.add(bottom);
 		done(splash);
+	}
+
+	/** Nothing is sent until {@link #SPLASH_CONSENT} has been on screen: the first press only shows it. */
+	private void featureMePressed()
+	{
+		if (splashNoteOpen)
+		{
+			splashAction(listener::featureMe);
+			return;
+		}
+		splashNoteOpen = true;
+		splashMessage = null;
+		renderSplash();
 	}
 
 	static final ImageIcon ICON_REFRESH = icon("icon_refresh.png");
@@ -1608,8 +1601,9 @@ public class DreamChasersPanel extends PluginPanel
 			return;
 		}
 		competitionBody();
-		addSwitch(competition, DreamChasersClanConfig.LIVE_KC_KEY, on.contains(DreamChasersClanConfig.LIVE_KC_KEY), "Live KC and XP",
-			"While a competition runs: sends your kill counts and XP, and tells the site when you log out.");
+		addSwitch(competition, DreamChasersClanConfig.LIVE_KC_KEY, "Live KC and XP",
+			"While a clan competition runs, sends your kill count for its boss or your XP in its skill, and tells the site when you "
+				+ "log out or hop worlds. " + WHO);
 		done(competition);
 	}
 
@@ -1707,10 +1701,12 @@ public class DreamChasersPanel extends PluginPanel
 			return;
 		}
 		hallOfFameBody();
-		addSwitch(hallOfFame, DreamChasersClanConfig.PBS_KEY, on.contains(DreamChasersClanConfig.PBS_KEY), "Post personal bests",
-			"Sends your boss, raid and trial times, saved ones too.");
-		addSwitch(hallOfFame, DreamChasersClanConfig.LOOT_KEY, on.contains(DreamChasersClanConfig.LOOT_KEY), "Post collection log",
-			"Sends your new slots, big drops and clan firsts, and clanmates' slots from clan chat.");
+		addSwitch(hallOfFame, DreamChasersClanConfig.PBS_KEY, "Post personal bests",
+			"Sends your boss, raid and Sailing trial times to the Hall of Fame, with the kill count and team size, and the PBs RuneLite "
+				+ "has already saved. " + WHO);
+		addSwitch(hallOfFame, DreamChasersClanConfig.LOOT_KEY, "Post collection log",
+			"Sends your new collection log slots, big drops, and a first Blorva or Radiant oathplate to the Hall of Fame, and the "
+				+ "clanmates' new slots your clan chat shows. " + WHO);
 		done(hallOfFame);
 	}
 
@@ -1755,11 +1751,7 @@ public class DreamChasersPanel extends PluginPanel
 			done(tiles);
 			return;
 		}
-		if (tilesEnabled)
-		{
-			tilesBody();
-		}
-		addSwitch(tiles, DreamChasersClanConfig.TILES_KEY, tilesEnabled, "Tile packs", "Loads the clan's ground markers, to copy.");
+		tilesBody();
 		done(tiles);
 	}
 
@@ -1801,8 +1793,9 @@ public class DreamChasersPanel extends PluginPanel
 		officers.setVisible(connected && signedInAs != null && officer);
 		if (officers.isVisible() && !header(officers, "officers", "Officers"))
 		{
-			addSwitch(officers, DreamChasersClanConfig.ROSTER_KEY, on.contains(DreamChasersClanConfig.ROSTER_KEY), "Roster sync",
-				"When you close the Members screen: sends the clan's member names and ranks.");
+			addSwitch(officers, DreamChasersClanConfig.ROSTER_KEY, "Roster sync",
+				"When you close the clan Members screen, sends every member's name and rank title, the clan's name and your RSN, "
+					+ "to update the clan's Wise Old Man group.");
 		}
 		done(officers);
 	}
@@ -1824,10 +1817,11 @@ public class DreamChasersPanel extends PluginPanel
 
 	// ---- widgets ----
 
-	/** A feature's on/off at the foot of its section, with one line saying what it sends. */
-	private void addSwitch(JPanel section, String key, boolean isOn, String label, String line)
+	/** A feature's on/off, one line at the foot of its section; hovering it says what it sends. */
+	private void addSwitch(JPanel section, String key, String label, String sends)
 	{
-		JCheckBox box = new JCheckBox(label, isOn);
+		JCheckBox box = new JCheckBox(label, on.contains(key));
+		box.setToolTipText("<html>" + DreamChasersClanConfig.TIP + sends + "<br><br>" + IP_WARNING + DreamChasersClanConfig.TIP_END + "</html>");
 		box.setName("switch:" + key);
 		box.setOpaque(false);
 		box.setFocusPainted(false);
@@ -1837,7 +1831,6 @@ public class DreamChasersPanel extends PluginPanel
 		box.setAlignmentX(Component.LEFT_ALIGNMENT);
 		box.addActionListener(e -> listener.featureSwitched(key, box.isSelected()));
 		section.add(box);
-		section.add(text(line, Brand.MUTED));
 	}
 
 	/**

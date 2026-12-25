@@ -542,8 +542,6 @@ public class DreamChasersPanelTest
 		DreamChasersPanel panel = newPanel(new Calls());
 		panel.setConnected(true);
 		panel.setSignedInAs("Maho z h");
-		panel.setTilesEnabled(true);
-		panel.setLiveEnabled(true);
 		flush();
 		assertEquals(List.of("clogHint",
 			"events", "competition", "halloffame", "tiles", "live", "officers", "splash"), sectionNames(panel));
@@ -1081,22 +1079,28 @@ public class DreamChasersPanelTest
 
 		panel.setConnected(true);
 		flush();
-		assertEquals(List.of("liveCompetitionKc off", "postPbs off", "postLoot off", "tilePacks off", "clanSplash off"), switches(panel));
+		assertEquals(List.of("liveCompetitionKc off", "postPbs off", "postLoot off"), switches(panel));
 
 		panel.setSignedInAs("Maho z h");
 		panel.setFeature("postPbs", true);
-		panel.setTilesEnabled(true);
-		panel.setLiveEnabled(true);
+		panel.showLive(new ApiResult<>(ApiResult.Status.OK,
+			GSON.fromJson(String.format(LIVE_JSON, "false"), cc.dreamchasers.clan.api.LiveResponse.class), NOW, null));
 		flush();
-		assertEquals("raid stats only show with DRM Live on",
-			List.of("liveCompetitionKc off", "postPbs on", "postLoot off", "tilePacks on", "joinLive on", "shareRaidStats off", "clanSplash off"),
-			switches(panel));
+		assertEquals("raid stats only show once the stream consent is given",
+			List.of("liveCompetitionKc off", "postPbs on", "postLoot off"), switches(panel));
+		panel.showLive(new ApiResult<>(ApiResult.Status.OK,
+			GSON.fromJson(String.format(LIVE_JSON, "true"), cc.dreamchasers.clan.api.LiveResponse.class), NOW, null));
+		flush();
+		assertEquals(List.of("liveCompetitionKc off", "postPbs on", "postLoot off", "shareRaidStats off"), switches(panel));
 		assertEquals(List.of("postPbs on", "postLoot off"), switches((Container) named(panel, "section:halloffame")));
 
-		panel.setLiveEnabled(false);
+		for (String key : List.of("liveCompetitionKc", "postPbs", "postLoot", "shareRaidStats"))
+		{
+			String tip = ((javax.swing.JComponent) named(panel, "switch:" + key)).getToolTipText();
+			assertTrue(tip, tip.contains("ends your") && tip.contains(DreamChasersPanel.IP_WARNING));
+		}
 		panel.setFeature("postPbs", false);
 		flush();
-		assertEquals(List.of("joinLive off"), switches((Container) named(panel, "section:live")));
 		assertEquals(List.of("postPbs off", "postLoot off"), switches((Container) named(panel, "section:halloffame")));
 
 		SwingUtilities.invokeAndWait(() -> ((AbstractButton) named(panel, "switch:postLoot")).doClick());
@@ -1161,15 +1165,16 @@ public class DreamChasersPanelTest
 		DreamChasersPanel panel = newPanel(calls);
 		panel.setConnected(true);
 		panel.setSignedInAs("Maho z h");
-		flush();
-		assertTrue("off until its switch is on", switches(panel).contains("joinLive off"));
-
-		panel.setLiveEnabled(true);
 		panel.showLive(new ApiResult<>(ApiResult.Status.OK,
 			GSON.fromJson(String.format(LIVE_JSON, "false"), cc.dreamchasers.clan.api.LiveResponse.class), NOW, null));
 		flush();
 		String text = allText(panel);
 		assertTrue(text.contains("Open for guests"));
+		assertFalse("folded away until Join is pressed", text.contains("bank PIN"));
+		int before = calls.log.size();
+		click(panel, "Join the stream");
+		assertEquals("the first press only shows the consent", before, calls.log.size());
+		text = allText(panel);
 		assertTrue(text.contains("bank PIN"));
 		assertFalse("no join before consent", text.contains("[Join the stream]"));
 		snapshot(panel, "live-consent");
@@ -1200,6 +1205,12 @@ public class DreamChasersPanelTest
 		assertEquals("open https://discord.com/channels/1/2", calls.log.get(calls.log.size() - 1));
 		click(panel, "Leave");
 		assertEquals("liveLeave", calls.log.get(calls.log.size() - 1));
+
+		panel.liveDone(null, false, null, false);
+		panel.showLive(new ApiResult<>(ApiResult.Status.OK,
+			GSON.fromJson(String.format(LIVE_JSON, "false"), cc.dreamchasers.clan.api.LiveResponse.class), NOW, null));
+		flush();
+		assertFalse("consent withdrawn: folded again", allText(panel).contains("bank PIN"));
 	}
 
 	@Test
@@ -1220,11 +1231,10 @@ public class DreamChasersPanelTest
 		DreamChasersPanel.SplashImage img = (DreamChasersPanel.SplashImage) named(panel, "splashImage");
 		assertEquals("its shape kept when drawn", 113, img.heightFor(201));
 		assertEquals("a fixed height, made for RuneLite's panel width", 127, img.getPreferredSize().height);
-		assertTrue("off until its switch is on", switches(panel).contains("clanSplash off"));
-		assertFalse(text.contains("[Feature me on the clan splash]"));
-
-		panel.setSplashEnabled(true);
-		flush();
+		assertFalse("the long text waits for the button", text.contains("gear included"));
+		int before = calls.log.size();
+		click(panel, "Feature me on the clan splash");
+		assertEquals("the first press sends nothing", before, calls.log.size());
 		text = allText(panel);
 		assertTrue("consent first", text.contains("gear included") && text.contains("DRM Live stream") && text.contains("Remove me"));
 		snapshot(panel, "splash-consent");
@@ -1259,21 +1269,20 @@ public class DreamChasersPanelTest
 		assertEquals("the eye opens the member's own profile", "open https://dream-chasers.cc/clan/x", calls.log.get(calls.log.size() - 1));
 
 		panel.splashDone(null, false);
-		panel.setSplashEnabled(false);
-		flush();
-		assertTrue("Remove me stays with the setting off", findNamed(panel, "splashRemove") != null);
-		assertTrue(findNamed(panel, "splashResend") == null);
-		assertTrue(findNamed(panel, "splashView") != null);
-		assertTrue("no refresh icon: the rejected line says how to send a new pose",
-			allText(panel).contains("Turn on the <b>Feature me button</b> to send a new pose."));
-
 		panel.showModelStatus(new ApiResult<>(ApiResult.Status.OK, GSON.fromJson(
 			"{\"featured\":{\"rsn\":\"x\",\"status\":\"rejected\"}}",
 			cc.dreamchasers.clan.api.ModelStatusResponse.class), NOW, null));
 		flush();
 		text = allText(panel);
-		assertTrue(text.contains("Your last pose couldn't be used. Turn on the <b>Feature me button</b>"));
-		assertFalse("never asks for a pose there's no button for", text.contains("Stand still in game and send a new pose."));
+		assertTrue(text.contains("Your last pose couldn't be used. Stand still in game and send a new pose."));
+
+		panel.setSplashOptedIn(false);
+		flush();
+		assertFalse("removed: the text is asked for again", allText(panel).contains("gear included"));
+		before = calls.log.size();
+		click(panel, "Feature me on the clan splash");
+		assertEquals(before, calls.log.size());
+		assertTrue(allText(panel).contains("gear included"));
 	}
 
 	@Test
@@ -1289,9 +1298,6 @@ public class DreamChasersPanelTest
 	{
 		DreamChasersPanel panel = newPanel(new Calls());
 		panel.setConnected(true);
-		flush();
-		assertTrue("off by default", switches(panel).contains("tilePacks off"));
-		panel.setTilesEnabled(true);
 		String markers = "[{\"regionId\":12613,\"regionX\":32,\"regionY\":20,\"z\":0,\"color\":\"#FFFF0000\",\"label\":\"Stack\"}]";
 		panel.showTiles(new ApiResult<>(ApiResult.Status.OK, GSON.fromJson(
 			"{\"packs\":[{\"id\":\"abc\",\"name\":\"ToB Maiden\",\"description\":\"Stack <b>tiles</b>\",\"count\":1,\"markers\":" + markers + "}]}",
@@ -1310,10 +1316,6 @@ public class DreamChasersPanelTest
 			Object got = java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().getData(java.awt.datatransfer.DataFlavor.stringFlavor);
 			assertEquals("exactly the export, for core Ground Markers' Import", markers, got);
 		}
-		panel.setTilesEnabled(false);
-		flush();
-		assertFalse("off again: only the switch is left", allText(panel).contains("ToB Maiden"));
-		assertTrue(switches(panel).contains("tilePacks off"));
 	}
 
 	/** The first component with this name, depth first; fails if there is none. */

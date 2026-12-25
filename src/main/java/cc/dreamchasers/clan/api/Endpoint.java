@@ -32,8 +32,8 @@ public class Endpoint<T>
 		new Endpoint<>("/plugin/me", MeResponse.class, true, 300);
 	/**
 	 * DRM Live: consent text and the show's state. Polled at most every 30 s
-	 * while the section is on screen, and fetched once on start-up, sign-in and
-	 * turning Join DRM Live on; the site caches the show's state for 30 s too.
+	 * while the section is on screen, and fetched once on start-up and
+	 * sign-in; the site caches the show's state for 30 s too.
 	 */
 	public static final Endpoint<LiveResponse> LIVE =
 		new Endpoint<>("/plugin/live", LiveResponse.class, true, 30);

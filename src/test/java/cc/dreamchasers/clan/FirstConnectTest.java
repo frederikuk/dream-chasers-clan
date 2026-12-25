@@ -38,9 +38,10 @@ public class FirstConnectTest
 {
 	private static final String GROUP = DreamChasersClanConfig.GROUP;
 	/** The switches Connect turns on, and the two it never does. */
-	private static final Set<String> CLAN_FEATURES = Set.of("postPbs", "postLoot", "liveCompetitionKc", "tilePacks", "clanSplash", "joinLive");
-	private static final String[] ALL = {"postPbs", "postLoot", "liveCompetitionKc", "tilePacks", "clanSplash", "joinLive",
-		"shareRaidStats", "officerRosterSync"};
+	private static final Set<String> CLAN_FEATURES = Set.of("postPbs", "postLoot", "liveCompetitionKc");
+	/** Settings 0.5.8 had that 0.6.0 no longer does. */
+	private static final String[] RETIRED = {"tilePacks", "clanSplash", "joinLive"};
+	private static final String[] ALL = {"postPbs", "postLoot", "liveCompetitionKc", "shareRaidStats", "officerRosterSync"};
 
 	private final EventBus bus = new EventBus();
 	private ConfigManager manager;
@@ -85,6 +86,10 @@ public class FirstConnectTest
 	private void usedOn058(Map<String, String> changes)
 	{
 		for (String key : ALL)
+		{
+			manager.setConfiguration(GROUP, key, "false");
+		}
+		for (String key : RETIRED)
 		{
 			manager.setConfiguration(GROUP, key, "false");
 		}
@@ -145,7 +150,7 @@ public class FirstConnectTest
 	{
 		usedOn058(Map.of("connect", "true", "siteToken", "t", "postPbs", "true", "tilePacks", "true", "shareRaidStats", "true"));
 		start();
-		Set<String> mix = Set.of("postPbs", "tilePacks", "shareRaidStats");
+		Set<String> mix = Set.of("postPbs", "shareRaidStats");
 		assertEquals(mix, on());
 		start();
 		assertEquals("a second start changes nothing", mix, on());
@@ -184,10 +189,9 @@ public class FirstConnectTest
 		start();
 		connect(true);
 		plugin.featureSwitched("postLoot", false);
-		plugin.featureSwitched("joinLive", false);
 		plugin.featureSwitched("shareRaidStats", true);
 		Set<String> mine = on();
-		assertEquals(Set.of("postPbs", "liveCompetitionKc", "tilePacks", "clanSplash", "shareRaidStats"), mine);
+		assertEquals(Set.of("postPbs", "liveCompetitionKc", "shareRaidStats"), mine);
 		connect(false);
 		assertEquals("Connect off leaves the choices stored", mine, on());
 		start();
@@ -200,6 +204,9 @@ public class FirstConnectTest
 	{
 		for (Map<String, String> left : java.util.List.of(
 			Map.of("postPbs", "true"),                       // a switch left on
+			Map.of("tilePacks", "true"),                     // or one that is gone now
+			Map.of("clanSplash", "true"),
+			Map.of("joinLive", "true"),
 			Map.of("siteToken", "t"),                        // still signed in, all off
 			Map.of("enableAllSeen", "connect,postPbs"),      // pressed Not now on the card
 			Map.of("pbBackfillSent", "2026-12-01|x|y")))     // posted once, since switched off
@@ -252,7 +259,7 @@ public class FirstConnectTest
 	@Test
 	public void resetStartsOver() throws Exception
 	{
-		usedOn058(Map.of("connect", "true", "siteToken", "t", "postPbs", "true", "enableAllSeen", "connect"));
+		usedOn058(Map.of("connect", "true", "siteToken", "t", "postPbs", "true", "tilePacks", "true", "enableAllSeen", "connect"));
 		start();
 		manager.setDefaultConfiguration(config, true);     // the settings page's Reset
 		plugin.resetConfiguration();
@@ -284,8 +291,8 @@ public class FirstConnectTest
 		DreamChasersClanConfig defaults = new DreamChasersClanConfig()
 		{
 		};
-		assertFalse(defaults.connect() || defaults.postPbs() || defaults.postLoot() || defaults.liveCompetitionKc() || defaults.tilePacks()
-			|| defaults.clanSplash() || defaults.joinLive() || defaults.shareRaidStats() || defaults.officerRosterSync());
+		assertFalse(defaults.connect() || defaults.postPbs() || defaults.postLoot() || defaults.liveCompetitionKc()
+			|| defaults.shareRaidStats() || defaults.officerRosterSync());
 		assertTrue(defaults.featureSetup().isEmpty());
 	}
 }

@@ -17,17 +17,17 @@ public class RaidShareTest
 	@Test
 	public void sentOnlyWithEverythingInPlace()
 	{
-		assertTrue(DreamChasersClanPlugin.raidShareAllowed(true, true, true, true, true));
+		assertTrue(DreamChasersClanPlugin.raidShareAllowed(true, true, true, true));
 	}
 
 	@Test
 	public void anyOneMissingSendsNothing()
 	{
-		for (int off = 0; off < 5; off++)
+		for (int off = 0; off < 4; off++)
 		{
-			boolean[] b = {true, true, true, true, true};
+			boolean[] b = {true, true, true, true};
 			b[off] = false;
-			assertFalse("condition " + off, DreamChasersClanPlugin.raidShareAllowed(b[0], b[1], b[2], b[3], b[4]));
+			assertFalse("condition " + off, DreamChasersClanPlugin.raidShareAllowed(b[0], b[1], b[2], b[3]));
 		}
 	}
 }

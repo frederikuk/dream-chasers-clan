@@ -34,7 +34,7 @@ import org.junit.Test;
 /** Connect off: nothing is sent or fetched, whatever the switches say. */
 public class ConnectOffTest
 {
-	private boolean connected;
+	private volatile boolean connected;
 	private final FakeHttp http = new FakeHttp();
 	private final DrmApiClient api = new DrmApiClient(http.client, new Gson(), "https://dream-chasers.cc/api/v1", "UA",
 		() -> "drm_pt_x", () -> connected, new FakeHttp.MutableClock(Instant.parse("2026-12-25T12:00:00Z")));
@@ -91,10 +91,18 @@ public class ConnectOffTest
 
 		// the same calls all go once Connect is on, with no back-off left over from being off
 		connected = true;
+		for (int i = 0; i < all.size(); i++)
+		{
+			http.reply(404, "{}", null);     // a network failure would back off a second request to the same path
+		}
 		answered.set(0);
 		all.forEach(Runnable::run);
 		settle(answered, all.size());
 		assertEquals(all.size(), answered.get());
+		for (int i = 0; i < 250 && http.requests.size() < all.size(); i++)
+		{
+			Thread.sleep(20);     // unlink has no callback to wait for
+		}
 		assertEquals(all.size(), http.requests.size());
 	}
 
@@ -121,24 +129,6 @@ public class ConnectOffTest
 
 		@Override
 		public boolean liveCompetitionKc()
-		{
-			return true;
-		}
-
-		@Override
-		public boolean tilePacks()
-		{
-			return true;
-		}
-
-		@Override
-		public boolean clanSplash()
-		{
-			return true;
-		}
-
-		@Override
-		public boolean joinLive()
 		{
 			return true;
 		}

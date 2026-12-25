@@ -34,10 +34,10 @@ final class FirstConnect
 	static final List<String> FEATURES = Collections.unmodifiableList(Arrays.asList(
 		DreamChasersClanConfig.PBS_KEY,
 		DreamChasersClanConfig.LOOT_KEY,
-		DreamChasersClanConfig.LIVE_KC_KEY,
-		DreamChasersClanConfig.TILES_KEY,
-		DreamChasersClanConfig.SPLASH_KEY,
-		DreamChasersClanConfig.LIVE_KEY));
+		DreamChasersClanConfig.LIVE_KC_KEY));
+
+	/** Settings of 0.5.8 and earlier that are gone; a stored value only says the profile was used. */
+	static final List<String> RETIRED = Collections.unmodifiableList(Arrays.asList("joinLive", "clanSplash", "tilePacks"));
 
 	/** Anything but empty or false in one of these (or a feature) says the profile was used before 0.6.0. */
 	private static final List<String> TRACES = Collections.unmodifiableList(Arrays.asList(
@@ -64,7 +64,7 @@ final class FirstConnect
 		String state = get.apply(DreamChasersClanConfig.SETUP_KEY);
 		if (!NEW.equals(state) && !DONE.equals(state))
 		{
-			boolean used = Stream.concat(TRACES.stream(), FEATURES.stream()).map(get)
+			boolean used = Stream.of(TRACES, FEATURES, RETIRED).flatMap(List::stream).map(get)
 				.anyMatch(v -> v != null && !v.isEmpty() && !"false".equals(v));
 			state = used ? DONE : NEW;
 			set.accept(DreamChasersClanConfig.SETUP_KEY, state);

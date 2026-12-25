@@ -27,8 +27,8 @@ settings." while Connect is off.
 Top to bottom the panel runs: the status line, **Events**, **Competition**,
 **Hall of Fame**, **Tile packs**, **DRM Live**, **Officers** (officers only),
 and the **Clan splash** across the full width at the bottom. Click a section's
-title to fold it. Each feature's on/off switch is at the foot of its section,
-with a line saying what it sends.
+title to fold it. What sends something for you has an on/off
+switch at the foot of its section; hover it to see what it sends.
 
 ![Signed in](docs/panel-signed-in.png) ![Not signed in](docs/panel-signed-out.png)
 
@@ -37,13 +37,13 @@ with a line saying what it sends.
 The plugin has one setting, **Connect to dream-chasers.cc**. It is off until you tick it, and RuneLite shows its IP-address warning.
 
 1. Tick **Connect to dream-chasers.cc** and sign in (see Sign in, below).
-2. Switch off any part you don't want in the sidebar panel.
+2. Switch off anything you don't want sent, in the sidebar panel. Fold a section you don't want to see.
 
 With Connect off, nothing is sent or fetched at all.
 
-**The first time you connect**, these come on: Post personal bests, Post collection log, Live KC and XP, Tile packs, DRM Live and the Feature me button. Share raid stats and the officers' Roster sync stay off until you switch them on. Connecting never agrees to the DRM Live consent or sends your character; those stay their own buttons.
+**The first time you connect**, these come on: Post personal bests, Post collection log, and Live KC and XP. Share raid stats and the officers' Roster sync stay off until you switch them on. Connecting never agrees to the DRM Live consent or sends your character; those stay their own buttons.
 
-**Used the plugin before 0.6.0?** Everything you had on stays on and everything you had off stays off. Switching Connect off and on again keeps your choices too.
+**Used the plugin before 0.6.0?** Each of these switches stays as you had it, on or off. Join DRM Live, Clan splash and Clan tile packs are no longer settings: their sections simply show while you're connected. Loading DRM Live's state uses your plugin sign-in, as Events does; nothing more about you is sent until you press a button there. Switching Connect off and on again keeps your choices too.
 
 ### What each part does
 
@@ -58,10 +58,6 @@ With Connect off, nothing is sent or fetched at all.
   clan **Members** screen in game, the plugin sends the clan's member list
   (names and rank titles, nothing else) to dream-chasers.cc, which updates the
   clan's Wise Old Man group. See Officer roster sync (below).
-- **DRM Live** (DRM Live section). Shows the state of the show and lets you
-  join (below).
-- **Feature me button** (Clan splash section). Shows the **Feature me on the
-  clan splash** button (below).
 - **Post personal bests** (Hall of Fame section). When the game tells you a boss,
   raid or Sailing Barracuda Trial time ("Fight duration: … (new personal best)", raid completion times),
   the plugin sends it to the clan's Hall of Fame: boss, time, kill count, team
@@ -73,7 +69,7 @@ With Connect off, nothing is sent or fetched at all.
   to the clan's Hall of Fame, with where it came from, your RSN and your hashed
   account id. Turn on the game's own
   setting **Collection log - New addition notification** (Settings, Chat; chat,
-  popup or both); the panel tells you if it's off. Your own drops worth the clan's big-drop amount (10M today, never below 1M; the same for
+  popup or both); the panel tells you if it's off. Your own drops worth the clan's big-drop amount (1M today, never below 1M; the same for
   everyone, set by the site) are posted too, priced with RuneLite's own item
   prices (no extra downloads). PvP kills are never posted. It also passes on the
   collection log broadcasts about your clanmates that your own clan chat shows
@@ -100,12 +96,13 @@ With Connect off, nothing is sent or fetched at all.
   minutes) and only when it has gone up since the last send. If the site's
   daily limit is reached, the XP only goes with the log-out notice until the
   next day (UTC).
-- **Share raid stats** (DRM Live section, off by default). While you're on the clan
+- **Share raid stats** (DRM Live section, once you've agreed to the stream
+  consent; off by default). While you're on the clan
   stream and inside Chambers of Xeric, Theatre of Blood or Tombs of Amascut,
   the plugin sends your own hitpoints, prayer and inventory to dream-chasers.cc
   at most every 5 seconds, for a small box on your stream tile. Nothing about
   other players. It needs the stream consent, and the site keeps nothing.
-- **Tile packs** (Tile packs section). Lists the clan's ground-marker packs
+- **Tile packs** (no switch). Lists the clan's ground-marker packs
   (published by officers) with a **Copy** button. Copy a pack, then in game
   right-click the world map orb and use RuneLite's own Ground Markers
   **Import**. The plugin only uses the clipboard; it never changes Ground
@@ -207,14 +204,14 @@ player menu (top right of the panel) revokes it, and you can also revoke it on d
 
 ## DRM Live: get on the clan stream
 
-With **DRM Live** on in the panel, the DRM Live section shows
+Once you're signed in, the DRM Live section shows
 whether a show is live or open for guests.
 
-1. The first time, it shows the stream consent: your game screen and voice go
+1. The first time, **Join the stream** shows the stream consent: your game screen and voice go
    out live and get recorded; share the OSRS window only; never type a bank PIN
    while sharing; you can leave at any time. Press **Agree**. That also gives
    you the On stream role in Discord, so the stream can hear you.
-2. Press **Join the stream**. You get your own guest slot, and you wait in the
+2. Press **Join the stream** again. You get your own guest slot, and you wait in the
    queue until a producer puts you on air.
 3. **Open my stream link** opens your personal VDO.Ninja link in the browser.
    Press Start and pick the RuneLite window only. Don't share system audio.
@@ -230,14 +227,15 @@ Once connected, the panel shows today's featured member: their character as the
 dragonstone statue holding the Compass and Heart, with "Featured: <name>". A new
 member is picked once a day from everyone who opted in.
 
-To put yourself in, keep the **Feature me button** on in the Clan splash section, then:
+To put yourself in, sign in, then:
 
-1. Read the note in the panel: your character's 3D shape, gear included, goes
+1. Press **Feature me on the clan splash**. The first press sends nothing and
+   shows a note; read it: your character's 3D shape, gear included, goes
    to dream-chasers.cc, and it's shown to the clan with your RSN, in the panel,
    on the site and maybe on the DRM Live stream. The same model is also your
    profile picture and 3D view on your clan profile on the site.
-2. Stand still in game (not walking or emoting) and press **Feature me on the
-   clan splash**. If you're moving it says "Stand still and try again". Take
+2. Stand still in game (not walking or emoting) and press the button
+   again. If you're moving it says "Stand still and try again". Take
    off your weapon and shield first: your character holds the heart in both
    hands.
 3. Your splash is made within about an hour. If the splash maker can't use the

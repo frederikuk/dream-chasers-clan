@@ -316,10 +316,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		roster = new RosterSync();
 		panel.setCollapsed(config.collapsedSections());
 		panel.setConnected(config.connect());
-		panel.setLiveEnabled(config.joinLive());
-		panel.setSplashEnabled(config.clanSplash());
 		panel.setSplashOptedIn(config.splashOptedIn());
-		panel.setTilesEnabled(config.tilePacks());
 		panel.setFeature(DreamChasersClanConfig.PBS_KEY, config.postPbs());
 		panel.setFeature(DreamChasersClanConfig.LOOT_KEY, config.postLoot());
 		panel.setFeature(DreamChasersClanConfig.LIVE_KC_KEY, config.liveCompetitionKc());
@@ -1079,6 +1076,8 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	@Override
 	public void resetConfiguration()
 	{
+		// RuneLite's own Reset doesn't know the settings that are gone
+		FirstConnect.RETIRED.forEach(key -> configManager.unsetConfiguration(DreamChasersClanConfig.GROUP, key));
 		settleFeatures();
 	}
 
@@ -1447,19 +1446,19 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 
 	/**
 	 * Raid stats go only to a member who is on the stream: Connect, the setting
-	 * itself and Join DRM Live on, the stream consent given, and a slot taken.
+	 * itself on, the stream consent given, and a slot taken.
 	 * Otherwise nothing is sent at all.
 	 */
-	static boolean raidShareAllowed(boolean connect, boolean share, boolean joinLive, boolean consented, boolean onStream)
+	static boolean raidShareAllowed(boolean connect, boolean share, boolean consented, boolean onStream)
 	{
-		return connect && share && joinLive && consented && onStream;
+		return connect && share && consented && onStream;
 	}
 
 	private void raidTick()
 	{
 		RaidStats rs = raidStats;
 		DrmApiClient api = this.api;
-		if (rs == null || api == null || !raidShareAllowed(config.connect(), config.shareRaidStats(), config.joinLive(),
+		if (rs == null || api == null || !raidShareAllowed(config.connect(), config.shareRaidStats(),
 			liveConsented, liveOnStream) || signedInName() == null)
 		{
 			return;
@@ -1976,13 +1975,6 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 				}
 				refresh(false);
 				break;
-			case DreamChasersClanConfig.LIVE_KEY:
-				panel.setLiveEnabled(config.joinLive());
-				refreshLive(true);
-				break;
-			case DreamChasersClanConfig.SPLASH_KEY:
-				panel.setSplashEnabled(config.clanSplash());
-				break;
 			case DreamChasersClanConfig.ROSTER_KEY:
 				if (config.officerRosterSync() && roster != null)
 				{
@@ -1998,10 +1990,6 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 				{
 					raidStats.reset();
 				}
-				break;
-			case DreamChasersClanConfig.TILES_KEY:
-				panel.setTilesEnabled(config.tilePacks());
-				refreshTiles(false);
 				break;
 			case DreamChasersClanConfig.SPLASH_OPTED_IN_KEY:
 				panel.setSplashOptedIn(config.splashOptedIn());
@@ -2226,12 +2214,12 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		}
 	}
 
-	/** Clan tile packs: only while the panel is open and the setting is on; kept an hour. */
+	/** Clan tile packs: only while the panel is open; kept an hour. */
 	private void refreshTiles(boolean force)
 	{
 		DrmApiClient api = this.api;
 		DreamChasersPanel panel = this.panel;
-		if (api == null || panel == null || !config.connect() || !config.tilePacks() || !panel.isShowing())
+		if (api == null || panel == null || !config.connect() || !panel.isShowing())
 		{
 			return;
 		}
@@ -2298,7 +2286,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	{
 		DrmApiClient api = this.api;
 		DreamChasersPanel panel = this.panel;
-		if (api == null || panel == null || !config.connect() || !config.joinLive() || signedInName() == null)
+		if (api == null || panel == null || !config.connect() || signedInName() == null)
 		{
 			return;
 		}
@@ -2505,10 +2493,6 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	@Override
 	public void liveAgree(String version)
 	{
-		if (!config.joinLive())
-		{
-			return;
-		}
 		JsonObject body = new JsonObject();
 		body.addProperty("version", version);
 		liveAction("/plugin/live/consent", body, false);
@@ -2517,7 +2501,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	@Override
 	public void liveJoin()
 	{
-		if (!config.connect() || !config.joinLive())
+		if (!config.connect())
 		{
 			return;
 		}
@@ -2605,9 +2589,9 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		{
 			return;
 		}
-		if (!config.clanSplash() || signedInName() == null)
+		if (signedInName() == null)
 		{
-			panel.splashDone("Sign in and turn on the Feature me button first", true);
+			panel.splashDone("Sign in first", true);
 			return;
 		}
 		Instant now = Clock.systemUTC().instant();

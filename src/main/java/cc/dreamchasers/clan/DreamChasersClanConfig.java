@@ -18,14 +18,11 @@ public interface DreamChasersClanConfig extends Config
 	String CONNECT_KEY = "connect";
 	String TOKEN_KEY = "siteToken";
 	String SIGNED_IN_AS_KEY = "signedInAs";
-	String LIVE_KEY = "joinLive";
-	String SPLASH_KEY = "clanSplash";
 	String SPLASH_OPTED_IN_KEY = "splashOptedIn";
 	String PBS_KEY = "postPbs";
 	String LOOT_KEY = "postLoot";
 	String LIVE_KC_KEY = "liveCompetitionKc";
 	String RAID_KEY = "shareRaidStats";
-	String TILES_KEY = "tilePacks";
 	/** Written by the Enable everything card (0.5.8 and earlier); only read now, by {@link FirstConnect}. */
 	String ENABLE_ALL_SEEN_KEY = "enableAllSeen";
 	/** Whether Connect has had its one go at turning the clan features on: see {@link FirstConnect}. */
@@ -46,14 +43,14 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = CONNECT_KEY,
 		name = "Connect to dream-chasers.cc",
-		description = TIP + "Lets this plugin talk to dream-chasers.cc. You can switch each part off in the Dream Chasers sidebar panel.<br><br>"
+		description = TIP + "Lets this plugin talk to dream-chasers.cc. What it sends for you can be switched off in the Dream Chasers sidebar panel.<br><br>"
 			+ "It loads the clan's events, competition, Hall of Fame, tile packs, splash and stream status, and signs you in with Discord. "
 			+ "Signing in sends your RSN, your clan's name and a scrambled (hashed) account id.<br><br>"
 			+ "Once you're signed in it also sends these, unless switched off, with your RSN, hashed account id and account type:<br>"
 			+ "- your personal bests, saved ones too<br>"
 			+ "- your new collection log slots, big drops and clan firsts, and clanmates' slots from clan chat<br>"
 			+ "- your kill counts and XP during clan competitions, and when you log out<br><br>"
-			+ "Your character for the clan splash, joining DRM Live, raid stats and the officers' roster sync wait until you press or switch them on in the panel." + TIP_END,
+			+ "Raid stats and the officers' roster sync stay off until you switch them on. Joining DRM Live and sending your character for the clan splash only happen when you press their buttons." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		position = 0
 	)
@@ -70,30 +67,6 @@ public interface DreamChasersClanConfig extends Config
 		hidden = true
 	)
 	default boolean officerRosterSync()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = LIVE_KEY,
-		name = "Join DRM Live",
-		description = "",
-		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
-		hidden = true
-	)
-	default boolean joinLive()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = SPLASH_KEY,
-		name = "Clan splash",
-		description = "",
-		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
-		hidden = true
-	)
-	default boolean clanSplash()
 	{
 		return false;
 	}
@@ -142,18 +115,6 @@ public interface DreamChasersClanConfig extends Config
 		hidden = true
 	)
 	default boolean shareRaidStats()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = TILES_KEY,
-		name = "Clan tile packs",
-		description = "",
-		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
-		hidden = true
-	)
-	default boolean tilePacks()
 	{
 		return false;
 	}
