@@ -62,6 +62,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.FontManager;
@@ -134,6 +135,11 @@ public class DreamChasersPanel extends PluginPanel
 
 		/** No on "This links RSN to Discord NAME"; nothing more is sent. */
 		default void verifyCancel()
+		{
+		}
+
+		/** The DRM Live section has just come on screen: the panel was opened, or the section unfolded. */
+		default void liveOpened()
 		{
 		}
 
@@ -221,6 +227,8 @@ public class DreamChasersPanel extends PluginPanel
 	private String notVerified;
 	/** Sections the member folded (by key); only their title row shows. */
 	private final Set<String> collapsed = new LinkedHashSet<>();
+	/** Whether {@code collapsed} has DRM Live in it, for the plugin's timer thread. */
+	private volatile boolean liveFolded;
 	/** A sign-in, verify or code is on its way to the site: no second one from the menu. */
 	private boolean verifyBusy;
 	/** The last answer of a sign-in or verify, for the status line; null for none. */
@@ -317,6 +325,8 @@ public class DreamChasersPanel extends PluginPanel
 	public void onActivate()
 	{
 		listener.refresh(false);
+		// again once the sidebar has laid the panel out: isShowing() can still be false in here
+		SwingUtilities.invokeLater(listener::liveOpened);
 	}
 
 	public void dispose()
@@ -553,6 +563,7 @@ public class DreamChasersPanel extends PluginPanel
 			{
 				Arrays.stream(keys.split(",")).map(String::trim).filter(k -> !k.isEmpty()).forEach(collapsed::add);
 			}
+			liveFolded = collapsed.contains("live");
 			renderAll();
 		});
 	}
@@ -596,8 +607,13 @@ public class DreamChasersPanel extends PluginPanel
 		{
 			collapsed.add(key);
 		}
+		liveFolded = collapsed.contains("live");
 		listener.collapsedChanged(String.join(",", collapsed));
 		renderAll();
+		if ("live".equals(key) && !liveFolded)
+		{
+			listener.liveOpened();
+		}
 	}
 
 	/**
@@ -729,10 +745,14 @@ public class DreamChasersPanel extends PluginPanel
 		verifyMessageIsBlocker = false;
 	}
 
-	/** Whether the DRM Live section is on screen, so the plugin knows to poll it. */
+	/**
+	 * Whether the panel is open with the DRM Live section unfolded, so the
+	 * plugin knows to ask for its state. The plugin checks Connect and the
+	 * sign-in itself. Any thread.
+	 */
 	public boolean isLiveShown()
 	{
-		return connected && signedInAs != null && isShowing();
+		return !liveFolded && isShowing();
 	}
 
 	public void showLive(ApiResult<LiveResponse> result)
@@ -1706,7 +1726,8 @@ public class DreamChasersPanel extends PluginPanel
 				+ "has already saved. " + WHO);
 		addSwitch(hallOfFame, DreamChasersClanConfig.LOOT_KEY, "Post collection log",
 			"Sends your new collection log slots, big drops, and a first Blorva or Radiant oathplate to the Hall of Fame, and the "
-				+ "clanmates' new slots your clan chat shows. " + WHO);
+				+ "clanmates' new slots your clan chat shows. The clan's bot may post the slots and drops worth 1M or more, and pets "
+				+ "and other rare slots, in the clan's Discord with the RSN. " + WHO);
 		done(hallOfFame);
 	}
 

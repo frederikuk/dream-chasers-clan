@@ -129,8 +129,14 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	 */
 	private static final String API_PROPERTY = "drmclan.api";
 	private static final long TICK_SECONDS = 60;
-	/** DRM Live's state is polled while its section is on screen (the site caches it for 30 s too). */
+	/** How often DRM Live's timer looks whether an ask is due; see {@link #livePollTick}. */
 	private static final long LIVE_TICK_SECONDS = 30;
+	/** Between asks for DRM Live's state while a show is open or the member is on the stream (the site's cache time can make it longer). */
+	private static final Duration LIVE_POLL_SHOW = Duration.ofSeconds(30);
+	/** Between asks while no show is open. */
+	private static final Duration LIVE_POLL_IDLE = Duration.ofMinutes(5);
+	/** The timer isn't exact: a tick this much early still counts. */
+	private static final Duration LIVE_POLL_SLACK = Duration.ofSeconds(5);
 	/** One model upload per 10 minutes. */
 	static final Duration MODEL_UPLOAD_INTERVAL = Duration.ofMinutes(10);
 	private static final Duration SPLASH_IMAGE_RETRY = Duration.ofHours(1);
@@ -228,6 +234,10 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	private volatile boolean liveConsented;
 	/** Set when the member takes a stream slot, cleared when they leave or withdraw. */
 	private volatile boolean liveOnStream;
+	/** From the last DRM Live answer: a show is open, or the ask failed, so the next one is at {@link #LIVE_POLL_SHOW}. */
+	private volatile boolean livePollFast;
+	/** When DRM Live's state was last asked for; null when nothing is known, so the next chance asks. */
+	private volatile Instant liveAskedAt;
 	/** Names the site has verified to this member (GET /plugin/me); empty until known. */
 	volatile List<String> verifiedNames = Collections.emptyList();
 	/** Names verified in this session that a {@code /plugin/me} answer hasn't listed yet. */
@@ -334,20 +344,8 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		// Only refreshes what is stale, and only while the panel is open. With Connect on, startUp
 		// and turning Connect on fetch once, and a login with collection log posting on fetches
 		// the Hall of Fame for the big-drop threshold.
-		tick = executor.scheduleAtFixedRate(() ->
-		{
-			if (panel != null && panel.isShowing())
-			{
-				refresh(false);
-			}
-		}, TICK_SECONDS, TICK_SECONDS, TimeUnit.SECONDS);
-		liveTick = executor.scheduleAtFixedRate(() ->
-		{
-			if (panel != null && panel.isLiveShown())
-			{
-				refreshLive(false);
-			}
-		}, LIVE_TICK_SECONDS, LIVE_TICK_SECONDS, TimeUnit.SECONDS);
+		tick = executor.scheduleAtFixedRate(this::panelTick, TICK_SECONDS, TICK_SECONDS, TimeUnit.SECONDS);
+		liveTick = executor.scheduleAtFixedRate(this::livePollTick, LIVE_TICK_SECONDS, LIVE_TICK_SECONDS, TimeUnit.SECONDS);
 		refresh(false);
 	}
 
@@ -396,6 +394,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		inRaid = false;
 		liveConsented = false;
 		liveOnStream = false;
+		forgetLivePoll();
 		loginPending = true;
 		clanCheckDue = true;
 		ownClan = OwnClan.Reading.UNKNOWN;
@@ -481,7 +480,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		DreamChasersPanel panel = this.panel;
 		if (panel != null && panel.isShowing())
 		{
-			refresh(false);
+			refreshSections(false);
 		}
 		else
 		{
@@ -1959,6 +1958,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		{
 			case DreamChasersClanConfig.CONNECT_KEY:
 				panel.setConnected(config.connect());
+				forgetLivePoll();     // the panel dropped what it showed
 				clanCheckDue = true;
 				updateRosterStatus();
 				if (!config.connect() && (joinFlow != null || verifyFlow != null))
@@ -1999,10 +1999,72 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		}
 	}
 
+	/** Every {@link #TICK_SECONDS}. DRM Live has its own timer ({@link #livePollTick}). */
+	void panelTick()
+	{
+		DreamChasersPanel panel = this.panel;
+		if (panel != null && panel.isShowing())
+		{
+			refreshSections(false);
+		}
+	}
+
+	/**
+	 * Every {@link #LIVE_TICK_SECONDS}. With the panel closed or the DRM Live
+	 * section folded, nothing is asked. Unfolded, it's every 5 minutes, or
+	 * every 30 s while a show is open. A member on the stream is asked about
+	 * every 30 s with the section folded too: the answer is how the plugin
+	 * hears that the show ended or that the consent was withdrawn somewhere
+	 * else, and stops the raid stats.
+	 */
+	void livePollTick()
+	{
+		DreamChasersPanel panel = this.panel;
+		if (panel == null || !(panel.isLiveShown() || (liveOnStream && panel.isShowing())))
+		{
+			return;
+		}
+		if (liveAskDue(livePollFast || liveOnStream ? LIVE_POLL_SHOW : LIVE_POLL_IDLE))
+		{
+			refreshLive(false);
+		}
+	}
+
+	private boolean liveAskDue(Duration interval)
+	{
+		Instant last = liveAskedAt;
+		return last == null || !liveNow().isBefore(last.plus(interval).minus(LIVE_POLL_SLACK));
+	}
+
+	/** The next time the DRM Live section is on screen it asks at once: Connect or the sign-in changed. */
+	private void forgetLivePoll()
+	{
+		livePollFast = false;
+		liveAskedAt = null;
+	}
+
 	// ---- DreamChasersPanel.Listener ----
+
+	/** Asks once, now, rather than at the next slow tick; not again within 30 s of the last ask. */
+	@Override
+	public void liveOpened()
+	{
+		DreamChasersPanel panel = this.panel;
+		if (panel != null && (panel.isLiveShown() || liveOnStream) && liveAskDue(LIVE_POLL_SHOW))
+		{
+			refreshLive(false);
+		}
+	}
 
 	@Override
 	public void refresh(boolean force)
+	{
+		refreshSections(force);
+		liveOpened();
+	}
+
+	/** Everything in the panel but DRM Live. */
+	private void refreshSections(boolean force)
 	{
 		DrmApiClient api = this.api;
 		DreamChasersPanel panel = this.panel;
@@ -2031,7 +2093,6 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 			int gen = signInGen;
 			api.fetch(Endpoint.ME, force, result -> onMeAnswer(gen, result, wasUnverified -> fetchEvents(api, panel, force || wasUnverified)));
 		}
-		refreshLive(force);
 		refreshSplash();
 		refreshTiles(force);
 	}
@@ -2282,6 +2343,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		}
 	}
 
+	/** Asks for DRM Live's state now. The callers decide whether it's due. */
 	private void refreshLive(boolean force)
 	{
 		DrmApiClient api = this.api;
@@ -2291,8 +2353,13 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 			return;
 		}
 		int tokenGen = signInGen;
+		liveAskedAt = liveNow();
 		api.fetch(Endpoint.LIVE, force, result ->
 		{
+			LiveResponse.Status st = result.getValue() == null ? null : result.getValue().getStatus();
+			// after a failure the client's own back-off sets the pace
+			livePollFast = result.getStatus() == ApiResult.Status.ERROR
+				|| (st != null && st.getShow() != null && !"off".equals(st.getShow()));
 			if (result.getStatus() == ApiResult.Status.UNAUTHORIZED)
 			{
 				forgetToken(tokenGen);
@@ -2300,7 +2367,6 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 			else if (result.getValue() != null)
 			{
 				liveConsented = result.getValue().isConsented();
-				LiveResponse.Status st = result.getValue().getStatus();
 				if (!liveConsented || (st != null && "off".equals(st.getShow())))
 				{
 					liveOnStream = false;
@@ -2339,7 +2405,9 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		{
 			fetchEvents(api, panel, true);
 		}
-		refreshLive(true);
+		api.invalidate(Endpoint.LIVE);
+		forgetLivePoll();
+		liveOpened();
 	}
 
 	// ---- Verify for Discord (verified join) ----
@@ -2766,6 +2834,7 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		waitedOn = null;
 		liveConsented = false;
 		liveOnStream = false;
+		forgetLivePoll();
 		configManager.unsetConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.TOKEN_KEY);
 		configManager.unsetConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.SIGNED_IN_AS_KEY);
 		if (api != null)

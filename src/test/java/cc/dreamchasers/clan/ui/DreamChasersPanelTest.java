@@ -69,6 +69,12 @@ public class DreamChasersPanelTest
 		}
 
 		@Override
+		public void liveOpened()
+		{
+			log.add("liveOpened");
+		}
+
+		@Override
 		public void signOut()
 		{
 			log.add("signOut");
@@ -1035,6 +1041,60 @@ public class DreamChasersPanelTest
 		flush();
 		assertTrue(allText(panel).contains("Skill of the Month - Fishing"));
 		assertEquals("collapsed ", calls.log.get(calls.log.size() - 1));
+	}
+
+	@Test
+	public void onlyUnfoldingDrmLiveSaysItIsOpen() throws Exception
+	{
+		Calls calls = new Calls();
+		boolean[] showing = {true};
+		DreamChasersPanel[] out = new DreamChasersPanel[1];
+		SwingUtilities.invokeAndWait(() -> out[0] = new DreamChasersPanel(calls, null, java.time.Clock.systemUTC(), ZoneId.of("UTC"))
+		{
+			@Override
+			public boolean isShowing()
+			{
+				return showing[0];
+			}
+		});
+		DreamChasersPanel panel = out[0];
+		assertTrue(panel.isLiveShown());
+		SwingUtilities.invokeAndWait(() -> panel.toggleSection("live"));
+		assertFalse("folded", panel.isLiveShown());
+		SwingUtilities.invokeAndWait(() -> panel.toggleSection("events"));
+		SwingUtilities.invokeAndWait(() -> panel.toggleSection("events"));
+		assertFalse(calls.log.contains("liveOpened"));
+		SwingUtilities.invokeAndWait(() -> panel.toggleSection("live"));
+		assertTrue(panel.isLiveShown());
+		assertEquals("after the folded set is saved", List.of("collapsed ", "liveOpened"), calls.log.subList(calls.log.size() - 2, calls.log.size()));
+
+		showing[0] = false;
+		assertFalse("the panel is closed", panel.isLiveShown());
+		panel.setCollapsed("live,events");
+		flush();
+		showing[0] = true;
+		assertFalse("restored folded", panel.isLiveShown());
+		calls.log.clear();
+		SwingUtilities.invokeAndWait(panel::onActivate);
+		flush();
+		assertEquals("opening the panel", List.of("refresh false", "liveOpened"), calls.log);
+		SwingUtilities.invokeAndWait(panel::dispose);
+	}
+
+	@Test
+	public void everyPlaceThatListsTheCollectionLogNamesDiscord() throws Exception
+	{
+		DreamChasersPanel panel = newPanel(new Calls());
+		panel.setConnected(true);
+		flush();
+		String tip = ((javax.swing.JComponent) named(panel, "switch:postLoot")).getToolTipText();
+		String connect = cc.dreamchasers.clan.DreamChasersClanConfig.class.getMethod("connect")
+			.getAnnotation(net.runelite.client.config.ConfigItem.class).description();
+		String readme = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("README.md")), StandardCharsets.UTF_8);
+		for (String text : List.of(tip, connect, readme.replaceAll("\\s+", " ")))
+		{
+			assertTrue(text, text.contains("clan's bot may") && text.contains("in the clan's Discord") && text.contains("worth 1M or more"));
+		}
 	}
 
 	@Test

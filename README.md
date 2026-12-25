@@ -43,7 +43,7 @@ With Connect off, nothing is sent or fetched at all.
 
 **The first time you connect**, these come on: Post personal bests, Post collection log, and Live KC and XP. Share raid stats and the officers' Roster sync stay off until you switch them on. Connecting never agrees to the DRM Live consent or sends your character; those stay their own buttons.
 
-**Used the plugin before 0.6.0?** Each of these switches stays as you had it, on or off. Join DRM Live, Clan splash and Clan tile packs are no longer settings: their sections simply show while you're connected. Loading DRM Live's state uses your plugin sign-in, as Events does; nothing more about you is sent until you press a button there. Switching Connect off and on again keeps your choices too.
+**Used the plugin before 0.6.0?** Your switches stay as you had them, on or off, with one exception: if you had switched everything off and signed out, the plugin may take you for a new member, and your next Connect turns those three on. Join DRM Live, Clan splash and Clan tile packs are no longer settings: their sections simply show while you're connected. Loading DRM Live's state uses your plugin sign-in, as Events does; nothing more about you is sent until you press a button there. It's loaded only while that section is unfolded, or while you're on the stream. Switching Connect off and on again keeps your choices too.
 
 ### What each part does
 
@@ -79,6 +79,11 @@ With Connect off, nothing is sent or fetched at all.
   them instead: an Ancient blood ornament kit (Blorva) or an assembled
   Purifying sigil (Radiant oathplate) arriving is sent once, with your RSN and
   hashed account id (not when you take one out of the bank).
+  The clan's bot may also post some of these in the clan's Discord, with the RSN, once
+  the site has them: drops where one item is worth 1M or more, and new
+  slots worth 1M or more or on a short list of rare ones whatever their price (pets,
+  jars, champion scrolls, an infernal cape and a few more). That goes for your own and
+  for the clanmates' slots passed on from the clan chat.
 - **Live KC and XP** (Competition section). While a clan competition on a
   boss or raid is running, each kill-count line the game gives you for that
   boss ("Your Vorkath kill count is: 301.") sends the boss and the count to
@@ -109,8 +114,9 @@ With Connect off, nothing is sent or fetched at all.
   Markers' settings itself.
 
 The clan's PB and loot feeds live on the site
-([dream-chasers.cc/hall-of-fame](https://dream-chasers.cc/hall-of-fame)), not
-inside RuneLite.
+([dream-chasers.cc/hall-of-fame](https://dream-chasers.cc/hall-of-fame)), and the
+clan's bot may post some of the loot in the clan's Discord (see Post collection log,
+above). Neither is inside RuneLite.
 
 ## Sign in (and Verify for Discord)
 

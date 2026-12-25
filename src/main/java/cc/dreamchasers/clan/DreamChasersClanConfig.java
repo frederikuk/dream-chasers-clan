@@ -48,7 +48,8 @@ public interface DreamChasersClanConfig extends Config
 			+ "Signing in sends your RSN, your clan's name and a scrambled (hashed) account id.<br><br>"
 			+ "Once you're signed in it also sends these, unless switched off, with your RSN, hashed account id and account type:<br>"
 			+ "- your personal bests, saved ones too<br>"
-			+ "- your new collection log slots, big drops and clan firsts, and clanmates' slots from clan chat<br>"
+			+ "- your new collection log slots, big drops and clan firsts, and clanmates' slots from clan chat. The clan's bot may post "
+			+ "the slots and drops worth 1M or more, and pets and other rare slots, in the clan's Discord with the RSN<br>"
 			+ "- your kill counts and XP during clan competitions, and when you log out<br><br>"
 			+ "Raid stats and the officers' roster sync stay off until you switch them on. Joining DRM Live and sending your character for the clan splash only happen when you press their buttons." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",

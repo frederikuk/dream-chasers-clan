@@ -128,6 +128,12 @@ public final class FakeHttp
 		return this;
 	}
 
+	/** Takes back the newest reply queued, when no request came for it. */
+	public synchronized void unreply()
+	{
+		replies.pollLast();
+	}
+
 	/** A reply with one extra header. */
 	public FakeHttp reply(int code, String body, String header, String value)
 	{

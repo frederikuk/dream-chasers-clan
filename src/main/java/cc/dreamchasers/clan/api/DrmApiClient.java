@@ -118,7 +118,8 @@ public class DrmApiClient
 	{
 		// never follow a 3xx: a redirect would take the client (and its IP, and a 307/308's POST body) off the API host the IP warning names
 		OkHttpClient.Builder builder = http.newBuilder().followRedirects(false).followSslRedirects(false);
-		// the last word on Connect, for every request here: with it off, one that was already on its way stops too
+		// the last word on Connect, for every request here: with it off, one still waiting to start never goes out;
+		// one the site already has isn't called back
 		builder.interceptors().add(0, chain ->
 		{
 			if (!connected.getAsBoolean())
