@@ -56,17 +56,18 @@ final class FirstConnect
 
 	/**
 	 * Works out once whether the profile is new, and returns whether the panel
-	 * still has to ask. Run at start-up and after a profile switch or a reset.
+	 * still has to ask. A feature switched on by hand is an answer too. Run at
+	 * start-up, after a profile switch or a reset, and when a feature comes on.
 	 * {@code get} and {@code set} read and write the profile's stored settings.
 	 */
 	static boolean settle(UnaryOperator<String> get, BiConsumer<String, String> set)
 	{
 		String state = get.apply(DreamChasersClanConfig.SETUP_KEY);
-		if (!NEW.equals(state) && !DONE.equals(state))
+		if (!DONE.equals(state))
 		{
-			boolean used = Stream.of(TRACES, FEATURES, RETIRED).flatMap(List::stream).map(get)
-				.anyMatch(v -> v != null && !v.isEmpty() && !"false".equals(v));
-			state = used ? DONE : NEW;
+			// once found new, only a feature that is on counts
+			Stream<String> signs = NEW.equals(state) ? FEATURES.stream() : Stream.of(TRACES, FEATURES, RETIRED).flatMap(List::stream);
+			state = signs.map(get).anyMatch(v -> v != null && !v.isEmpty() && !"false".equals(v)) ? DONE : NEW;
 			set.accept(DreamChasersClanConfig.SETUP_KEY, state);
 		}
 		return NEW.equals(state);
@@ -75,10 +76,10 @@ final class FirstConnect
 	/** The member's answer on the panel's card: "Turn on" or "Not now". Either way it isn't asked again. */
 	static void answer(boolean turnOn, BiConsumer<String, String> set)
 	{
+		set.accept(DreamChasersClanConfig.SETUP_KEY, DONE);
 		if (turnOn)
 		{
 			FEATURES.forEach(key -> set.accept(key, "true"));
 		}
-		set.accept(DreamChasersClanConfig.SETUP_KEY, DONE);
 	}
 }

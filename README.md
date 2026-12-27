@@ -39,9 +39,9 @@ The plugin has one setting, **Connect to dream-chasers.cc**. It is off until you
 1. Tick **Connect to dream-chasers.cc** and sign in (see Sign in, below).
 2. The sidebar panel asks once whether to post for the clan. Press **Turn on** or **Not now**. Each kind of posting has its own switch there. Fold a section you don't want to see.
 
-With Connect off, nothing is sent or fetched at all.
+With Connect off, no new request starts. One already queued when you untick it may still go out.
 
-**Connect turns on no posting.** The first time you're signed in, the panel shows one card that says what posting sends, with RuneLite's IP-address warning. **Turn on** switches on Post personal bests, Post collection log, and Live KC and XP; **Not now** leaves them off. Either way it isn't asked again. Share raid stats and the officers' Roster sync stay off until you switch them on. Connecting never agrees to the DRM Live consent or sends your character; those stay their own buttons.
+**Connect turns on no posting.** The first time you're signed in, the panel shows one card that says what posting sends, with RuneLite's IP-address warning. **Turn on** switches on Post personal bests, Post collection log, and Live KC and XP; **Not now** leaves them off. Switching one of the three on yourself also closes the card. Whichever you do, it isn't asked again. Share raid stats and the officers' Roster sync stay off until you switch them on. Connecting never agrees to the DRM Live consent or sends your character; those stay their own buttons.
 
 **Used the plugin before 0.6.0?** Your switches stay as you had them, on or off. If you had switched everything off and signed out, the plugin may take you for a new member and show the card once. Join DRM Live, the clan portrait and Clan tile packs are no longer settings: their sections simply show while you're connected. Loading DRM Live's state uses your plugin sign-in, as Events does; nothing more about you is sent until you press a button there. It's loaded only while that section is unfolded, or while you're on the stream. Switching Connect off and on again keeps your choices too.
 

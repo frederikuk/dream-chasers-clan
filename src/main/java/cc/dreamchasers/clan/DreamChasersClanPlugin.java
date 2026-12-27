@@ -1949,6 +1949,10 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		{
 			connectChanged(event.getOldValue(), event.getNewValue());     // ticked while signed out: sign in on a later tick
 		}
+		if (FirstConnect.FEATURES.contains(event.getKey()) && Boolean.parseBoolean(event.getNewValue()))
+		{
+			settleFeatures();     // switched on by hand: the panel needn't ask any more
+		}
 		if (panel == null)
 		{
 			return;

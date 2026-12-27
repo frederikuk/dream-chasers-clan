@@ -245,6 +245,60 @@ public class FirstConnectTest
 	}
 
 	@Test
+	public void switchingOneOnByHandClosesTheCardForGood() throws Exception
+	{
+		for (String key : CLAN_FEATURES)
+		{
+			useProfile(newProfile());
+			start();
+			connect(true);
+			signIn();
+			plugin.featureSwitched("shareRaidStats", true);
+			plugin.featureSwitched("officerRosterSync", true);
+			assertTrue("raid stats and the roster sync are not the question", cardShows());
+			plugin.featureSwitched("shareRaidStats", false);
+			plugin.featureSwitched("officerRosterSync", false);
+			assertTrue(cardShows());
+			Component box = switchBox(panel, "switch:" + key);
+			SwingUtilities.invokeAndWait(((AbstractButton) box)::doClick);
+			assertEquals("only that one", Set.of(key), on());
+			assertTheCardNeverReturns(Set.of(key));
+			plugin.featureSwitched(key, false);
+			assertTheCardNeverReturns(Set.of());
+		}
+	}
+
+	private static Component switchBox(Container in, String name)
+	{
+		for (Component c : in.getComponents())
+		{
+			Component found = name.equals(c.getName()) ? c : c instanceof Container ? switchBox((Container) c, name) : null;
+			if (found != null)
+			{
+				return found;
+			}
+		}
+		return null;
+	}
+
+	@Test
+	public void oneSwitchedOnWhileThePluginWasOffClosesTheCardToo() throws Exception
+	{
+		for (String key : CLAN_FEATURES)
+		{
+			useProfile(newProfile());
+			start();
+			connect(true);
+			signIn();
+			assertTrue(cardShows());
+			bus.unregister(plugin);
+			manager.setConfiguration(GROUP, key, true);
+			start();
+			assertTheCardNeverReturns(Set.of(key));
+		}
+	}
+
+	@Test
 	public void connectedWithAMixKeepsTheMix() throws Exception
 	{
 		usedOn058(Map.of("connect", "true", "siteToken", "t", "postPbs", "true", "tilePacks", "true", "shareRaidStats", "true"));

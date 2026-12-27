@@ -31,7 +31,7 @@ import java.util.function.Consumer;
 import javax.swing.SwingUtilities;
 import org.junit.Test;
 
-/** Connect off: nothing is sent or fetched, whatever the switches say. */
+/** Connect off: no new request starts, whatever the switches say. */
 public class ConnectOffTest
 {
 	private volatile boolean connected;
