@@ -1089,7 +1089,7 @@ public class DreamChasersPanelTest
 		flush();
 		String tip = ((javax.swing.JComponent) named(panel, "switch:postLoot")).getToolTipText();
 		String readme = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("README.md")), StandardCharsets.UTF_8);
-		for (String text : List.of(tip, DreamChasersPanel.ASK_POSTING, readme.replaceAll("\\s+", " ")))
+		for (String text : List.of(tip, readme.replaceAll("\\s+", " ")))
 		{
 			assertTrue(text, text.contains("clan's bot may") && text.contains("in the clan's Discord") && text.contains("worth 1M or more"));
 		}

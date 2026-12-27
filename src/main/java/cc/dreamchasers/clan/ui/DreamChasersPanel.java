@@ -98,13 +98,8 @@ public class DreamChasersPanel extends PluginPanel
 	static final String IP_WARNING = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers.";
 	/** Asked once, after a new member's first sign-in. Nothing is posted before "Turn on". */
 	static final String ASK_POSTING = "<b>Post for the clan?</b><br>"
-		+ "Nothing is posted yet. <b>Turn on</b> sends these to dream-chasers.cc, with your RSN, hashed account id and account type:<br>"
-		+ "&bull; your personal bests, saved ones too<br>"
-		+ "&bull; your new collection log slots, big drops and clan firsts, and clanmates' slots seen in clan chat<br>"
-		+ "&bull; your live KC and XP in clan competitions, and when you log out<br>"
-		+ "The clan's bot may post slots and drops worth 1M or more, and rare slots, in the clan's Discord with the RSN.<br>"
-		+ "Each has its own switch below.";
-	private static final String WHO = "Your RSN, hashed account id and account type go with it.";
+		+ "Switches on <b>Live KC and XP</b>, <b>Post personal bests</b> and <b>Post collection log</b> below. Hover one to see what it sends.";
+	private static final String WHO = "Your RSN, hashed account id and account type go with it to dream-chasers.cc.";
 	/** The player button in the header's top right corner, like the site's account icon. */
 	static final int PLAYER_SIZE = 30;
 	/**
