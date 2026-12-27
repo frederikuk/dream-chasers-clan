@@ -28,7 +28,8 @@ Top to bottom the panel runs: the status line, **Events**, **Competition**,
 **Hall of Fame**, **Tile packs**, **DRM Live**, **Officers** (officers only),
 and the **Clan portrait** across the full width at the bottom. Click a section's
 title to fold it. What sends something for you has an on/off
-switch at the foot of its section; hover it to see what it sends.
+switch under its section's cog (Officers shows its own without one); hover it
+to see what it sends.
 
 ![Signed in](docs/panel-signed-in.png) ![Not signed in](docs/panel-signed-out.png)
 
@@ -37,7 +38,7 @@ switch at the foot of its section; hover it to see what it sends.
 The plugin has one setting, **Connect to dream-chasers.cc**. It is off until you tick it, and RuneLite shows its IP-address warning.
 
 1. Tick **Connect to dream-chasers.cc** and sign in (see Sign in, below).
-2. The sidebar panel asks once whether to post for the clan. Press **Turn on** or **Not now**. Each kind of posting has its own switch there. Fold a section you don't want to see.
+2. The sidebar panel asks once whether to post for the clan. Press **Turn on** or **Not now**. Each kind of posting has its own switch there, under its section's cog. Fold a section you don't want to see.
 
 With Connect off, no new request starts. One already queued when you untick it may still go out.
 

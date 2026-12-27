@@ -259,6 +259,8 @@ public class FirstConnectTest
 			plugin.featureSwitched("shareRaidStats", false);
 			plugin.featureSwitched("officerRosterSync", false);
 			assertTrue(cardShows());
+			Component cog = switchBox(panel, "settings:" + ("liveCompetitionKc".equals(key) ? "competition" : "halloffame"));
+			SwingUtilities.invokeAndWait(((AbstractButton) cog)::doClick);
 			Component box = switchBox(panel, "switch:" + key);
 			SwingUtilities.invokeAndWait(((AbstractButton) box)::doClick);
 			assertEquals("only that one", Set.of(key), on());

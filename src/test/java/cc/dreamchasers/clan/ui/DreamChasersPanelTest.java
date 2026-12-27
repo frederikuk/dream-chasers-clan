@@ -9,6 +9,8 @@ package cc.dreamchasers.clan.ui;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import cc.dreamchasers.clan.OwnClan;
 import cc.dreamchasers.clan.api.ApiResult;
@@ -1087,6 +1089,7 @@ public class DreamChasersPanelTest
 		DreamChasersPanel panel = newPanel(new Calls());
 		panel.setConnected(true);
 		flush();
+		cog(panel, "halloffame");
 		String tip = ((javax.swing.JComponent) named(panel, "switch:postLoot")).getToolTipText();
 		String readme = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("README.md")), StandardCharsets.UTF_8);
 		for (String text : List.of(tip, readme.replaceAll("\\s+", " ")))
@@ -1137,6 +1140,10 @@ public class DreamChasersPanelTest
 
 		panel.setConnected(true);
 		flush();
+		assertEquals("every cog starts closed", List.of(), switches(panel));
+		cog(panel, "competition");
+		assertEquals("only that section's", List.of("liveCompetitionKc off"), switches(panel));
+		cog(panel, "halloffame");
 		assertEquals(List.of("liveCompetitionKc off", "postPbs off", "postLoot off"), switches(panel));
 
 		panel.setSignedInAs("Maho z h");
@@ -1146,9 +1153,12 @@ public class DreamChasersPanelTest
 		flush();
 		assertEquals("raid stats only show once the stream consent is given",
 			List.of("liveCompetitionKc off", "postPbs on", "postLoot off"), switches(panel));
+		assertNull("nor does the cog", findNamed(panel, "settings:live"));
 		panel.showLive(new ApiResult<>(ApiResult.Status.OK,
 			GSON.fromJson(String.format(LIVE_JSON, "true"), cc.dreamchasers.clan.api.LiveResponse.class), NOW, null));
 		flush();
+		assertEquals(List.of("liveCompetitionKc off", "postPbs on", "postLoot off"), switches(panel));
+		cog(panel, "live");
 		assertEquals(List.of("liveCompetitionKc off", "postPbs on", "postLoot off", "shareRaidStats off"), switches(panel));
 		assertEquals(List.of("postPbs on", "postLoot off"), switches((Container) named(panel, "section:halloffame")));
 
@@ -1167,6 +1177,76 @@ public class DreamChasersPanelTest
 		assertEquals("folded with its section", List.of(), switches((Container) named(panel, "section:halloffame")));
 	}
 
+	/** Presses a section's cog. */
+	private static void cog(DreamChasersPanel panel, String key) throws Exception
+	{
+		SwingUtilities.invokeAndWait(() -> ((AbstractButton) named(panel, "settings:" + key)).doClick());
+	}
+
+	private static String cogTip(DreamChasersPanel panel, String key)
+	{
+		return ((javax.swing.JComponent) named(panel, "settings:" + key)).getToolTipText();
+	}
+
+	@Test
+	public void theCogShowsAndHidesItsSectionsSwitches() throws Exception
+	{
+		Calls calls = new Calls();
+		DreamChasersPanel panel = newPanel(calls);
+		panel.setConnected(true);
+		flush();
+		calls.log.clear();
+		for (String key : List.of("competition", "halloffame"))
+		{
+			assertEquals("Settings", cogTip(panel, key));
+			cog(panel, key);
+			assertEquals("Hide settings", cogTip(panel, key));
+		}
+		panel.showCompetition(ok("competition.json", CompetitionResponse.class));
+		panel.showHallOfFame(ok("hall-of-fame.json", HallOfFameResponse.class));
+		flush();
+		assertEquals("a refresh leaves them open", List.of("liveCompetitionKc off", "postPbs off", "postLoot off"), switches(panel));
+		cog(panel, "competition");
+		cog(panel, "halloffame");
+		assertEquals(List.of(), switches(panel));
+		assertEquals("the cog folds nothing and saves nothing", List.of(), calls.log);
+	}
+
+	@Test
+	public void theCogOnAFoldedSectionUnfoldsIt() throws Exception
+	{
+		Calls calls = new Calls();
+		DreamChasersPanel panel = newPanel(calls);
+		panel.setConnected(true);
+		flush();
+		for (String when : List.of("cog closed", "cog open"))
+		{
+			SwingUtilities.invokeAndWait(() -> panel.toggleSection("competition"));
+			assertEquals(when, List.of(), switches(panel));
+			assertEquals(when, "Settings", cogTip(panel, "competition"));
+			cog(panel, "competition");
+			assertEquals(when, "collapsed ", calls.log.get(calls.log.size() - 1));
+			assertEquals(when, List.of("liveCompetitionKc off"), switches(panel));
+		}
+	}
+
+	/** Swing gives a click to the deepest component that listens for the mouse: on the cog, the cog and not the title row. */
+	@Test
+	public void aClickOnTheCogDoesNotFoldTheSection() throws Exception
+	{
+		DreamChasersPanel panel = newPanel(new Calls());
+		panel.setConnected(true);
+		flush();
+		snapshot(panel, "cogs-closed");     // lays it out
+		Component row = named(panel, "header:competition");
+		Component cog = named(panel, "settings:competition");
+		java.awt.Point p = SwingUtilities.convertPoint(cog, cog.getWidth() / 2, cog.getHeight() / 2, row);
+		assertSame(cog, SwingUtilities.getDeepestComponentAt((Container) row, p.x, p.y));
+		assertTrue(cog.getMouseListeners().length > 0);
+		Component arrow = SwingUtilities.getDeepestComponentAt((Container) row, row.getWidth() - 2, p.y);
+		assertEquals("the arrow's clicks go to the row", 0, arrow.getMouseListeners().length + arrow.getParent().getMouseListeners().length);
+	}
+
 	@Test
 	public void theRosterSwitchIsForSignedInOfficersOnly() throws Exception
 	{
@@ -1178,6 +1258,7 @@ public class DreamChasersPanelTest
 		panel.setSignedInAs("Tadeko");
 		flush();
 		assertEquals(List.of("officerRosterSync off"), switches((Container) named(panel, "section:officers")));
+		assertNull("always on show: no cog", findNamed(panel, "settings:officers"));
 		panel.setOfficer(false);
 		flush();
 		assertFalse("not an officer", named(panel, "section:officers").isVisible());

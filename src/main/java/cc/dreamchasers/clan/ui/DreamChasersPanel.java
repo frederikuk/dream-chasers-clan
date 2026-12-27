@@ -98,7 +98,7 @@ public class DreamChasersPanel extends PluginPanel
 	static final String IP_WARNING = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers.";
 	/** Asked once, after a new member's first sign-in. Nothing is posted before "Turn on". */
 	static final String ASK_POSTING = "<b>Post for the clan?</b><br>"
-		+ "Switches on <b>Live KC and XP</b>, <b>Post personal bests</b> and <b>Post collection log</b> below. Hover one to see what it sends.";
+		+ "Switches on <b>Live KC and XP</b>, <b>Post personal bests</b> and <b>Post collection log</b>. They're under the cog on Competition and Hall of Fame; hover one to see what it sends.";
 	private static final String WHO = "Your RSN, hashed account id and account type go with it to dream-chasers.cc.";
 	/** The player button in the header's top right corner, like the site's account icon. */
 	static final int PLAYER_SIZE = 30;
@@ -238,6 +238,8 @@ public class DreamChasersPanel extends PluginPanel
 	private String notVerified;
 	/** Sections the member folded (by key); only their title row shows. */
 	private final Set<String> collapsed = new LinkedHashSet<>();
+	/** The sections whose cog is open, so their switches show. Not saved: all closed at each start. */
+	private final Set<String> settingsOpen = new HashSet<>();
 	/** Whether {@code collapsed} has DRM Live in it, for the plugin's timer thread. */
 	private volatile boolean liveFolded;
 	/** A sign-in, verify or code is on its way to the site: no second one from the menu. */
@@ -596,6 +598,12 @@ public class DreamChasersPanel extends PluginPanel
 	 */
 	private boolean header(JPanel section, String key, String name)
 	{
+		return header(section, key, name, false);
+	}
+
+	/** The same with a cog left of the arrow, for a section with a switch to show. */
+	private boolean header(JPanel section, String key, String name, boolean cog)
+	{
 		boolean folded = collapsed.contains(key);
 		JPanel row = new JPanel(new BorderLayout());
 		row.setOpaque(false);
@@ -606,6 +614,18 @@ public class DreamChasersPanel extends PluginPanel
 		arrow.setFont(new Font(Font.DIALOG, Font.PLAIN, 11));     // the RuneScape fonts have no arrows
 		arrow.setBorder(new EmptyBorder(0, 0, 4, 0));
 		row.add(arrow, BorderLayout.EAST);
+		if (cog)
+		{
+			boolean open = !folded && settingsOpen.contains(key);
+			JButton b = iconButton("settings:" + key, open ? ICON_SETTINGS_OPEN : ICON_SETTINGS, open ? "Hide settings" : "Settings",
+				() -> toggleSettings(key));
+			b.setBorder(new EmptyBorder(0, 0, 4, 0));
+			JPanel right = new JPanel(new BorderLayout(4, 0));
+			right.setOpaque(false);
+			right.add(b, BorderLayout.CENTER);
+			right.add(arrow, BorderLayout.EAST);
+			row.add(right, BorderLayout.EAST);
+		}
 		row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
 		row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		row.setToolTipText(folded ? "Show" : "Hide");
@@ -620,6 +640,22 @@ public class DreamChasersPanel extends PluginPanel
 		});
 		section.add(row);
 		return folded;
+	}
+
+	/** Shows or hides one section's switches (on the EDT); on a folded section it unfolds it and shows them. */
+	void toggleSettings(String key)
+	{
+		if (collapsed.contains(key))
+		{
+			settingsOpen.add(key);
+			toggleSection(key);
+			return;
+		}
+		if (!settingsOpen.remove(key))
+		{
+			settingsOpen.add(key);
+		}
+		renderAll();
 	}
 
 	/** Folds or unfolds one section (on the EDT), and saves the folded set. */
@@ -1315,13 +1351,14 @@ public class DreamChasersPanel extends PluginPanel
 			done(live);
 			return;
 		}
-		if (header(live, "live", "DRM Live"))
+		boolean consented = liveResult != null && liveResult.getValue() != null && liveResult.getValue().isConsented();
+		if (header(live, "live", "DRM Live", consented))
 		{
 			done(live);
 			return;
 		}
 		liveBody();
-		if (liveResult != null && liveResult.getValue() != null && liveResult.getValue().isConsented())
+		if (consented && settingsOpen.contains("live"))
 		{
 			addSwitch(live, DreamChasersClanConfig.RAID_KEY, "Share raid stats",
 				"While you're on the stream and inside Chambers of Xeric, Theatre of Blood or Tombs of Amascut, sends your own "
@@ -1552,6 +1589,8 @@ public class DreamChasersPanel extends PluginPanel
 	static final ImageIcon ICON_REFRESH = icon("icon_refresh.png");
 	static final ImageIcon ICON_REMOVE = icon("icon_remove.png");
 	static final ImageIcon ICON_VIEW = icon("icon_view.png");
+	static final ImageIcon ICON_SETTINGS = icon("icon_settings.png");
+	static final ImageIcon ICON_SETTINGS_OPEN = icon("icon_settings_open.png");
 
 	private static ImageIcon icon(String file)
 	{
@@ -1634,7 +1673,7 @@ public class DreamChasersPanel extends PluginPanel
 	{
 		competition.removeAll();
 		competition.setVisible(connected);
-		if (header(competition, "competition", "Competition"))
+		if (header(competition, "competition", "Competition", true))
 		{
 			done(competition);
 			return;
@@ -1645,9 +1684,12 @@ public class DreamChasersPanel extends PluginPanel
 			return;
 		}
 		competitionBody();
-		addSwitch(competition, DreamChasersClanConfig.LIVE_KC_KEY, "Live KC and XP",
-			"While a clan competition runs, sends your kill count for its boss or your XP in its skill, and tells the site when you "
-				+ "log out or hop worlds. " + WHO);
+		if (settingsOpen.contains("competition"))
+		{
+			addSwitch(competition, DreamChasersClanConfig.LIVE_KC_KEY, "Live KC and XP",
+				"While a clan competition runs, sends your kill count for its boss or your XP in its skill, and tells the site when you "
+					+ "log out or hop worlds. " + WHO);
+		}
 		done(competition);
 	}
 
@@ -1734,7 +1776,7 @@ public class DreamChasersPanel extends PluginPanel
 	{
 		hallOfFame.removeAll();
 		hallOfFame.setVisible(connected);
-		if (header(hallOfFame, "halloffame", "Hall of Fame"))
+		if (header(hallOfFame, "halloffame", "Hall of Fame", true))
 		{
 			done(hallOfFame);
 			return;
@@ -1745,13 +1787,16 @@ public class DreamChasersPanel extends PluginPanel
 			return;
 		}
 		hallOfFameBody();
-		addSwitch(hallOfFame, DreamChasersClanConfig.PBS_KEY, "Post personal bests",
-			"Sends your boss, raid and Sailing trial times to the Hall of Fame, with the kill count and team size, and the PBs RuneLite "
-				+ "has already saved. " + WHO);
-		addSwitch(hallOfFame, DreamChasersClanConfig.LOOT_KEY, "Post collection log",
-			"Sends your new collection log slots, big drops, and a first Blorva or Radiant oathplate to the Hall of Fame, and the "
-				+ "clanmates' new slots your clan chat shows. The clan's bot may post the slots and drops worth 1M or more, and pets "
-				+ "and other rare slots, in the clan's Discord with the RSN. " + WHO);
+		if (settingsOpen.contains("halloffame"))
+		{
+			addSwitch(hallOfFame, DreamChasersClanConfig.PBS_KEY, "Post personal bests",
+				"Sends your boss, raid and Sailing trial times to the Hall of Fame, with the kill count and team size, and the PBs RuneLite "
+					+ "has already saved. " + WHO);
+			addSwitch(hallOfFame, DreamChasersClanConfig.LOOT_KEY, "Post collection log",
+				"Sends your new collection log slots, big drops, and a first Blorva or Radiant oathplate to the Hall of Fame, and the "
+					+ "clanmates' new slots your clan chat shows. The clan's bot may post the slots and drops worth 1M or more, and pets "
+					+ "and other rare slots, in the clan's Discord with the RSN. " + WHO);
+		}
 		done(hallOfFame);
 	}
 

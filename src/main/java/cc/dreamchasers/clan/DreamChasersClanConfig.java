@@ -47,7 +47,7 @@ public interface DreamChasersClanConfig extends Config
 			+ "It loads the clan's events, competition, Hall of Fame, tile packs, clan portrait and stream status, and signs you in with Discord. "
 			+ "Signing in sends your RSN, your clan's name, the plugin's version and a scrambled (hashed) account id.<br><br>"
 			+ "Ticking this turns on no posting. Once you're signed in, the Dream Chasers sidebar panel asks whether to post your personal bests, "
-			+ "collection log slots (and clanmates' seen in clan chat) and live KC and XP. Each has its own switch there.<br><br>"
+			+ "collection log slots (and clanmates' seen in clan chat) and live KC and XP. Each has its own switch there, under its section's cog.<br><br>"
 			+ "Raid stats and the officers' roster sync have their own switches in the panel too, off until you switch them on. Joining DRM Live and sending your character for the clan portrait and statue only happen when you press their buttons." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		position = 0
