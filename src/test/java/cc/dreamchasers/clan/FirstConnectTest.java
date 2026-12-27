@@ -20,6 +20,13 @@ import java.util.Map;
 import java.util.TreeSet;
 import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
+import cc.dreamchasers.clan.ui.DreamChasersPanel;
+import java.awt.Component;
+import java.awt.Container;
+import java.time.Clock;
+import java.time.ZoneOffset;
+import javax.swing.AbstractButton;
+import javax.swing.SwingUtilities;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.ConfigSection;
@@ -30,14 +37,14 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Connect is the one setting: what it turns on, and that an update to 0.6.0
- * leaves everyone else's choices alone. Runs the plugin on RuneLite's own
+ * Connect is the one setting and turns on no posting; the panel asks a new
+ * member once, and an update to 0.6.0 leaves everyone else's choices alone. Runs the plugin on RuneLite's own
  * ConfigManager and event bus, with the profile kept in memory.
  */
 public class FirstConnectTest
 {
 	private static final String GROUP = DreamChasersClanConfig.GROUP;
-	/** The switches Connect turns on, and the two it never does. */
+	/** The switches the card's "Turn on" turns on; never the other two. */
 	private static final Set<String> CLAN_FEATURES = Set.of("postPbs", "postLoot", "liveCompetitionKc");
 	/** Settings 0.5.8 had that 0.6.0 no longer does. */
 	private static final String[] RETIRED = {"tilePacks", "clanSplash", "joinLive"};
@@ -47,6 +54,7 @@ public class FirstConnectTest
 	private ConfigManager manager;
 	private DreamChasersClanConfig config;
 	private DreamChasersClanPlugin plugin;
+	private DreamChasersPanel panel;
 
 	@Before
 	public void client() throws Exception
@@ -113,8 +121,75 @@ public class FirstConnectTest
 			field.setAccessible(true);
 			field.set(plugin, f[1]);
 		}
-		plugin.settleFeatures();     // as startUp does
+		System.setProperty("java.awt.headless", "true");
+		SwingUtilities.invokeAndWait(() -> panel = new DreamChasersPanel(plugin, null, Clock.systemUTC(), ZoneOffset.UTC));
+		panel.dispose();     // only its timer
+		Field field = DreamChasersClanPlugin.class.getDeclaredField("panel");
+		field.setAccessible(true);
+		field.set(plugin, panel);
+		plugin.settleFeatures();     // as startUp does, with the two below
+		panel.setConnected(config.connect());
+		panel.setSignedInAs(config.siteToken().isEmpty() ? null : "Tester");
 		bus.register(plugin);
+	}
+
+	private void signIn()
+	{
+		manager.setConfiguration(GROUP, "siteToken", "t");
+		panel.setSignedInAs("Tester");
+	}
+
+	/** The card's button when the card is on show, else null. */
+	private AbstractButton cardButton(String label) throws Exception
+	{
+		AbstractButton[] out = new AbstractButton[1];
+		SwingUtilities.invokeAndWait(() -> out[0] = button(panel, label));
+		return out[0];
+	}
+
+	private static AbstractButton button(Container in, String label)
+	{
+		for (Component c : in.getComponents())
+		{
+			if (c.isVisible() && c instanceof AbstractButton && label.equals(((AbstractButton) c).getText()))
+			{
+				return (AbstractButton) c;
+			}
+			AbstractButton b = c.isVisible() && c instanceof Container ? button((Container) c, label) : null;
+			if (b != null)
+			{
+				return b;
+			}
+		}
+		return null;
+	}
+
+	private boolean cardShows() throws Exception
+	{
+		assertEquals("both buttons or neither", cardButton("Turn on") == null, cardButton("Not now") == null);
+		return cardButton("Turn on") != null;
+	}
+
+	private void press(String label) throws Exception
+	{
+		AbstractButton b = cardButton(label);
+		SwingUtilities.invokeAndWait(b::doClick);
+	}
+
+	private void assertTheCardNeverReturns(Set<String> switches) throws Exception
+	{
+		assertFalse(cardShows());
+		connect(false);
+		connect(true);
+		assertFalse(cardShows());
+		panel.setSignedInAs(null);
+		panel.setSignedInAs("Tester");
+		assertFalse(cardShows());
+		bus.post(new ProfileChanged());
+		assertFalse(cardShows());
+		start();
+		assertFalse(cardShows());
+		assertEquals(switches, on());
 	}
 
 	private void connect(boolean on)
@@ -136,13 +211,37 @@ public class FirstConnectTest
 	}
 
 	@Test
-	public void aNewMemberGetsTheClanFeaturesFromConnect() throws Exception
+	public void connectTurnsOnNothingAndTurnOnExactlyThree() throws Exception
 	{
 		start();
 		assertFalse("Connect is off until ticked", config.connect());
 		assertEquals("and so is everything else", Set.of(), on());
 		connect(true);
+		assertEquals(Set.of(), on());
+		assertFalse("not asked before signing in", cardShows());
+		signIn();
+		assertTrue(cardShows());
+		assertEquals(Set.of(), on());
+		assertFalse("nothing is sent while it waits", plugin.liveKcOn() || plugin.clogOn() || plugin.backfillOn());
+		start();
+		assertTrue("still asked after a restart", cardShows());
+		press("Turn on");
 		assertEquals("all but raid stats and the roster sync", CLAN_FEATURES, on());
+		assertTrue(plugin.liveKcOn() && plugin.clogOn() && plugin.backfillOn());
+		assertTheCardNeverReturns(CLAN_FEATURES);
+	}
+
+	@Test
+	public void notNowTurnsOnNothing() throws Exception
+	{
+		start();
+		connect(true);
+		signIn();
+		press("Not now");
+		assertEquals(Set.of(), on());
+		assertTheCardNeverReturns(Set.of());
+		plugin.featureSwitched("postPbs", true);
+		assertEquals("the switches still work", Set.of("postPbs"), on());
 	}
 
 	@Test
@@ -157,6 +256,7 @@ public class FirstConnectTest
 		connect(false);
 		connect(true);
 		assertEquals("nor does Connect off and on", mix, on());
+		assertFalse("and never asked", cardShows());
 	}
 
 	@Test
@@ -168,7 +268,9 @@ public class FirstConnectTest
 		connect(false);
 		start();
 		connect(true);
+		signIn();
 		assertEquals("still theirs to switch on in the panel", Set.of(), on());
+		assertFalse(cardShows());
 	}
 
 	@Test
@@ -178,9 +280,10 @@ public class FirstConnectTest
 		start();
 		assertEquals("the update itself turns nothing on", Set.of(), on());
 		start();
-		assertEquals(Set.of(), on());
 		connect(true);
-		assertEquals(CLAN_FEATURES, on());
+		signIn();
+		assertEquals(Set.of(), on());
+		assertTrue(cardShows());
 	}
 
 	@Test
@@ -188,6 +291,8 @@ public class FirstConnectTest
 	{
 		start();
 		connect(true);
+		signIn();
+		press("Turn on");
 		plugin.featureSwitched("postLoot", false);
 		plugin.featureSwitched("shareRaidStats", true);
 		Set<String> mine = on();
@@ -216,7 +321,9 @@ public class FirstConnectTest
 			start();
 			Set<String> before = on();
 			connect(true);
+			signIn();
 			assertEquals(left.toString(), before, on());
+			assertFalse(left.toString(), cardShows());
 		}
 	}
 
@@ -237,12 +344,15 @@ public class FirstConnectTest
 		e.setNewValue("true");
 		bus.post(e);
 		bus.post(new ProfileChanged());
+		panel.setSignedInAs("Tester");
 		assertEquals(Set.of(), on());
+		assertFalse(cardShows());
 		// and back: that one is still new
 		useProfile(mine);
 		bus.post(new ProfileChanged());
 		connect(true);
-		assertEquals(CLAN_FEATURES, on());
+		assertEquals(Set.of(), on());
+		assertTrue(cardShows());
 	}
 
 	@Test
@@ -251,9 +361,10 @@ public class FirstConnectTest
 		start();
 		bus.unregister(plugin);
 		connect(true);
-		assertEquals(Set.of(), on());
 		start();
-		assertEquals(CLAN_FEATURES, on());
+		signIn();
+		assertEquals(Set.of(), on());
+		assertTrue(cardShows());
 	}
 
 	@Test
@@ -264,9 +375,10 @@ public class FirstConnectTest
 		manager.setDefaultConfiguration(config, true);     // the settings page's Reset
 		plugin.resetConfiguration();
 		assertFalse(config.connect());
-		assertEquals(Set.of(), on());
 		connect(true);
-		assertEquals(CLAN_FEATURES, on());
+		signIn();
+		assertEquals(Set.of(), on());
+		assertTrue(cardShows());
 	}
 
 	@Test

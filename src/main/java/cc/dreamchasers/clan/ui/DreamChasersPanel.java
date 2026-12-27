@@ -96,6 +96,14 @@ public class DreamChasersPanel extends PluginPanel
 		+ "Stand still in game, then press the button.";
 	/** RuneLite's own line for a setting that talks to another server, on every switch that sends something. */
 	static final String IP_WARNING = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers.";
+	/** Asked once, after a new member's first sign-in. Nothing is posted before "Turn on". */
+	static final String ASK_POSTING = "<b>Post for the clan?</b><br>"
+		+ "Nothing is posted yet. <b>Turn on</b> sends these to dream-chasers.cc, with your RSN, hashed account id and account type:<br>"
+		+ "&bull; your personal bests, saved ones too<br>"
+		+ "&bull; your new collection log slots, big drops and clan firsts, and clanmates' slots seen in clan chat<br>"
+		+ "&bull; your live KC and XP in clan competitions, and when you log out<br>"
+		+ "The clan's bot may post slots and drops worth 1M or more, and rare slots, in the clan's Discord with the RSN.<br>"
+		+ "Each has its own switch below.";
 	private static final String WHO = "Your RSN, hashed account id and account type go with it.";
 	/** The player button in the header's top right corner, like the site's account icon. */
 	static final int PLAYER_SIZE = 30;
@@ -158,6 +166,11 @@ public class DreamChasersPanel extends PluginPanel
 		/** Clan splash: leave the pool; the site deletes the model and splash. */
 		void removeMe();
 
+		/** The card that asks about posting was answered: "Turn on", or "Not now". */
+		default void postingAnswered(boolean turnOn)
+		{
+		}
+
 		/** A feature's switch was pressed; {@code key} is its config key. */
 		default void featureSwitched(String key, boolean on)
 		{
@@ -182,6 +195,7 @@ public class DreamChasersPanel extends PluginPanel
 
 	/** The one status line under the header: the sign-in wait or answer, a hint, or a refresh failure. */
 	private final JLabel status = new JLabel();
+	private final JPanel posting = section();
 	private final JPanel clogHint = section();
 	private final JPanel live = section();
 	/** Full width, under the last section: no side padding, its parts pad themselves. */
@@ -196,6 +210,8 @@ public class DreamChasersPanel extends PluginPanel
 	private final Timer ticker;
 
 	private boolean connected;
+	/** A new member who hasn't answered {@link #ASK_POSTING} yet. */
+	private boolean askPosting;
 	/** The config keys of the switches that are on. */
 	private final Set<String> on = new HashSet<>();
 	/** The own clan record says officer or up: only they see the officers' section. */
@@ -293,6 +309,7 @@ public class DreamChasersPanel extends PluginPanel
 		status.setAlignmentX(Component.LEFT_ALIGNMENT);
 		content.add(status);
 		content.add(Box.createVerticalStrut(6));
+		posting.setName("section:posting");
 		clogHint.setName("section:clogHint");
 		events.setName("section:events");
 		competition.setName("section:competition");
@@ -300,8 +317,8 @@ public class DreamChasersPanel extends PluginPanel
 		tiles.setName("section:tiles");
 		live.setName("section:live");
 		officers.setName("section:officers");
-		// the hint line first (only when it has something to say), then SECTION_ORDER
-		for (JPanel p : new JPanel[]{clogHint, events, competition, hallOfFame, tiles, live, officers})
+		// the card and the hint line first (only when they have something to say), then SECTION_ORDER
+		for (JPanel p : new JPanel[]{posting, clogHint, events, competition, hallOfFame, tiles, live, officers})
 		{
 			content.add(p);
 			content.add(Box.createVerticalStrut(8));
@@ -355,6 +372,16 @@ public class DreamChasersPanel extends PluginPanel
 				tilesResult = null;
 			}
 			renderAll();
+		});
+	}
+
+	/** Whether the card that asks about posting is still to be answered. */
+	public void setAskPosting(boolean ask)
+	{
+		onEdt(() ->
+		{
+			askPosting = ask;
+			renderPosting();
 		});
 	}
 
@@ -852,6 +879,7 @@ public class DreamChasersPanel extends PluginPanel
 	{
 		renderHeader();
 		renderStatus();
+		renderPosting();
 		clogHint.setVisible(clogHint.getComponentCount() > 0);
 		renderLive();
 		renderSplash();
@@ -1806,6 +1834,30 @@ public class DreamChasersPanel extends PluginPanel
 		}
 		tiles.add(text(tilesMessage != null ? esc(tilesMessage)
 			: "Copy a pack, then in game right-click the world map orb and pick Ground Markers' <b>Import</b>.", Brand.MUTED));
+	}
+
+	/** One card, once, for a new member who is signed in: "Turn on" is the opt-in to posting. */
+	private void renderPosting()
+	{
+		posting.removeAll();
+		posting.setVisible(connected && signedInAs != null && askPosting);
+		if (posting.isVisible())
+		{
+			posting.add(text(ASK_POSTING, Brand.TEXT));
+			posting.add(text(IP_WARNING, Brand.WARN));
+			JPanel b = row();
+			b.add(primary("Turn on", () -> answerPosting(true)));
+			b.add(button("Not now", () -> answerPosting(false)));
+			posting.add(b);
+		}
+		done(posting);
+	}
+
+	private void answerPosting(boolean turnOn)
+	{
+		askPosting = false;
+		renderPosting();
+		listener.postingAnswered(turnOn);
 	}
 
 	/** Only for officers and up, signed in: the roster sync's switch. */

@@ -46,7 +46,7 @@ import okhttp3.ResponseBody;
 /**
  * Client for the Dream Chasers site API (v1). All network calls are enqueued
  * on OkHttp's thread pool; callbacks run on that pool, or on the caller's
- * thread when the answer comes straight from the cache.
+ * thread when the answer comes straight from the cache or Connect is off.
  *
  * <p>Each GET endpoint's last good response is kept for the server's
  * Cache-Control max-age (with the endpoint's floor). A failed refresh hands
@@ -117,18 +117,7 @@ public class DrmApiClient
 		Supplier<String> tokenSupplier, BooleanSupplier connected, Clock clock)
 	{
 		// never follow a 3xx: a redirect would take the client (and its IP, and a 307/308's POST body) off the API host the IP warning names
-		OkHttpClient.Builder builder = http.newBuilder().followRedirects(false).followSslRedirects(false);
-		// the last word on Connect, for every request here: with it off, one still waiting to start never goes out;
-		// one the site already has isn't called back
-		builder.interceptors().add(0, chain ->
-		{
-			if (!connected.getAsBoolean())
-			{
-				throw new IOException("Connect is off");
-			}
-			return chain.proceed(chain.request());
-		});
-		this.http = builder.build();
+		this.http = http.newBuilder().followRedirects(false).followSslRedirects(false).build();
 		// a short connect timeout, so a line whose IPv6 is broken moves on to IPv4 within
 		// JOIN_START_CONNECT_SECONDS instead of the client's usual wait
 		this.joinStartHttp = this.http.newBuilder().dns(preferIpv6(Dns.SYSTEM))
@@ -233,7 +222,7 @@ public class DrmApiClient
 		}
 		lastAttempt.put(path, now);
 		int epoch = epochs.getOrDefault(path, 0);
-		http.newCall(request.build()).enqueue(new Callback()
+		start(http, request.build(), new Callback()
 		{
 			@Override
 			public void onFailure(Call call, IOException e)
@@ -326,6 +315,18 @@ public class DrmApiClient
 		return lastGood(endpoint, "dream-chasers.cc answered " + code);
 	}
 
+	/** The one place a request starts. With Connect off none does; the caller hears a failure. */
+	private void start(OkHttpClient client, Request request, Callback callback)
+	{
+		Call call = client.newCall(request);
+		if (!connected.getAsBoolean())
+		{
+			callback.onFailure(call, new IOException("Connect is off"));
+			return;
+		}
+		call.enqueue(callback);
+	}
+
 	private boolean backingOff(String path, Instant now)
 	{
 		Instant until = notBefore.get(path);
@@ -405,7 +406,7 @@ public class DrmApiClient
 			.header("Authorization", "Bearer " + token)
 			.post(RequestBody.create(JSON, "{}"))
 			.build();
-		http.newCall(request).enqueue(new Callback()
+		start(http, request, new Callback()
 		{
 			@Override
 			public void onFailure(Call call, IOException e)
@@ -561,7 +562,7 @@ public class DrmApiClient
 			.header("Authorization", "Poll " + start.getPollKey())
 			.delete()
 			.build();
-		http.newCall(request).enqueue(new Callback()
+		start(http, request, new Callback()
 		{
 			@Override
 			public void onFailure(Call call, IOException e)
@@ -672,7 +673,7 @@ public class DrmApiClient
 			return;
 		}
 		Request request = new Request.Builder().url(parsed).header("User-Agent", userAgent).get().build();
-		http.newCall(request).enqueue(new Callback()
+		start(http, request, new Callback()
 		{
 			@Override
 			public void onFailure(Call call, IOException e)
@@ -722,7 +723,7 @@ public class DrmApiClient
 			callback.accept(new ApiResult<>(ApiResult.Status.ERROR, null, null, BUSY));
 			return;
 		}
-		client.newCall(built).enqueue(new Callback()
+		start(client, built, new Callback()
 		{
 			@Override
 			public void onFailure(Call call, IOException e)

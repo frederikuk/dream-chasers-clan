@@ -549,7 +549,7 @@ public class DreamChasersPanelTest
 		panel.setConnected(true);
 		panel.setSignedInAs("Maho z h");
 		flush();
-		assertEquals(List.of("clogHint",
+		assertEquals(List.of("posting", "clogHint",
 			"events", "competition", "halloffame", "tiles", "live", "officers", "splash"), sectionNames(panel));
 		assertEquals(List.of("events", "competition", "halloffame", "tiles", "live", "officers"), DreamChasersPanel.SECTION_ORDER);
 
@@ -1088,10 +1088,8 @@ public class DreamChasersPanelTest
 		panel.setConnected(true);
 		flush();
 		String tip = ((javax.swing.JComponent) named(panel, "switch:postLoot")).getToolTipText();
-		String connect = cc.dreamchasers.clan.DreamChasersClanConfig.class.getMethod("connect")
-			.getAnnotation(net.runelite.client.config.ConfigItem.class).description();
 		String readme = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("README.md")), StandardCharsets.UTF_8);
-		for (String text : List.of(tip, connect, readme.replaceAll("\\s+", " ")))
+		for (String text : List.of(tip, DreamChasersPanel.ASK_POSTING, readme.replaceAll("\\s+", " ")))
 		{
 			assertTrue(text, text.contains("clan's bot may") && text.contains("in the clan's Discord") && text.contains("worth 1M or more"));
 		}
@@ -1370,6 +1368,10 @@ public class DreamChasersPanelTest
 		flush();
 		click(panel, "Send my portrait");
 		assertNothingCutOff(panel, "fits-splash-consent");
+		panel.setAskPosting(true);
+		flush();
+		assertTrue(allText(panel).contains(DreamChasersPanel.IP_WARNING));
+		assertNothingCutOff(panel, "ask-posting");
 		// opted in, and the featured member couldn't be loaded: the message shares its row with three icons
 		panel.setSplashOptedIn(true);
 		panel.showFeatured(new ApiResult<>(ApiResult.Status.ERROR, null, NOW, "Couldn't reach dream-chasers.cc just now. Trying again soon."));

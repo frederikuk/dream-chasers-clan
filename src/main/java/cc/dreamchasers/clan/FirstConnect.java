@@ -15,22 +15,22 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /**
- * Connect is the plugin's one setting. The first time a new member ticks it,
- * the clan features come on; the panel switches them off and on from there.
+ * Connect is the plugin's one setting, and it switches on no posting. Once a
+ * new member is signed in, the panel asks one time whether to turn posting on;
+ * the panel's switches do the rest from there.
  *
  * <p>A profile used before 0.6.0 is left exactly as it is, on or off: an
  * update never starts sending something a member had off. {@code featureSetup}
- * remembers which of the two a profile is, so this acts once and running it
- * again changes nothing.
+ * remembers which of the two a profile is, and that the question was answered.
  */
 final class FirstConnect
 {
-	/** Never connected: the first Connect turns the features on. */
+	/** Not used before 0.6.0, and the panel's question not answered yet. */
 	static final String NEW = "new";
 	/** The features are the member's own choice from here on. */
 	static final String DONE = "done";
 
-	/** What Connect turns on. Not raid stats and not the officers' roster sync: those stay their own switch. */
+	/** What "Turn on" on the panel's card turns on. Not raid stats and not the officers' roster sync: those stay their own switch. */
 	static final List<String> FEATURES = Collections.unmodifiableList(Arrays.asList(
 		DreamChasersClanConfig.PBS_KEY,
 		DreamChasersClanConfig.LOOT_KEY,
@@ -55,11 +55,11 @@ final class FirstConnect
 	}
 
 	/**
-	 * Run at start-up, after a profile switch or a reset, and when Connect
-	 * comes on. {@code get} and {@code set} read and write the profile's stored
-	 * settings.
+	 * Works out once whether the profile is new, and returns whether the panel
+	 * still has to ask. Run at start-up and after a profile switch or a reset.
+	 * {@code get} and {@code set} read and write the profile's stored settings.
 	 */
-	static void settle(UnaryOperator<String> get, BiConsumer<String, String> set)
+	static boolean settle(UnaryOperator<String> get, BiConsumer<String, String> set)
 	{
 		String state = get.apply(DreamChasersClanConfig.SETUP_KEY);
 		if (!NEW.equals(state) && !DONE.equals(state))
@@ -69,10 +69,16 @@ final class FirstConnect
 			state = used ? DONE : NEW;
 			set.accept(DreamChasersClanConfig.SETUP_KEY, state);
 		}
-		if (NEW.equals(state) && "true".equals(get.apply(DreamChasersClanConfig.CONNECT_KEY)))
+		return NEW.equals(state);
+	}
+
+	/** The member's answer on the panel's card: "Turn on" or "Not now". Either way it isn't asked again. */
+	static void answer(boolean turnOn, BiConsumer<String, String> set)
+	{
+		if (turnOn)
 		{
 			FEATURES.forEach(key -> set.accept(key, "true"));
-			set.accept(DreamChasersClanConfig.SETUP_KEY, DONE);
 		}
+		set.accept(DreamChasersClanConfig.SETUP_KEY, DONE);
 	}
 }

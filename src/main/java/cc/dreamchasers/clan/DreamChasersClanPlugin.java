@@ -1080,11 +1080,15 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		settleFeatures();
 	}
 
-	/** Turns the clan features on the first time a new member connects; see {@link FirstConnect}. Overridden in tests. */
+	/** Whether the panel asks about posting; see {@link FirstConnect}. Overridden in tests. */
 	void settleFeatures()
 	{
-		FirstConnect.settle(key -> configManager.getConfiguration(DreamChasersClanConfig.GROUP, key),
+		boolean ask = FirstConnect.settle(key -> configManager.getConfiguration(DreamChasersClanConfig.GROUP, key),
 			(key, value) -> configManager.setConfiguration(DreamChasersClanConfig.GROUP, key, value));
+		if (panel != null)
+		{
+			panel.setAskPosting(ask);
+		}
 	}
 
 	/** Whether a tick still owes the sign-in that ticking Connect asked for. */
@@ -1944,10 +1948,6 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 		if (DreamChasersClanConfig.CONNECT_KEY.equals(event.getKey()))
 		{
 			connectChanged(event.getOldValue(), event.getNewValue());     // ticked while signed out: sign in on a later tick
-			if (Boolean.parseBoolean(event.getNewValue()))
-			{
-				settleFeatures();
-			}
 		}
 		if (panel == null)
 		{
@@ -2782,6 +2782,13 @@ public class DreamChasersClanPlugin extends Plugin implements DreamChasersPanel.
 	public void collapsedChanged(String keys)
 	{
 		configManager.setConfiguration(DreamChasersClanConfig.GROUP, DreamChasersClanConfig.COLLAPSED_KEY, keys);
+	}
+
+	/** "Turn on" or "Not now" on the panel's card; {@link #onConfigChanged} does the rest. */
+	@Override
+	public void postingAnswered(boolean turnOn)
+	{
+		FirstConnect.answer(turnOn, (key, value) -> configManager.setConfiguration(DreamChasersClanConfig.GROUP, key, value));
 	}
 
 	/** A switch in the panel; {@link #onConfigChanged} does the rest. */

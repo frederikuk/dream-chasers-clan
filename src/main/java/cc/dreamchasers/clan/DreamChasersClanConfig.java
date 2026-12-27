@@ -25,7 +25,7 @@ public interface DreamChasersClanConfig extends Config
 	String RAID_KEY = "shareRaidStats";
 	/** Written by the Enable everything card (0.5.8 and earlier); only read now, by {@link FirstConnect}. */
 	String ENABLE_ALL_SEEN_KEY = "enableAllSeen";
-	/** Whether Connect has had its one go at turning the clan features on: see {@link FirstConnect}. */
+	/** Whether the panel still has to ask a new member about posting: see {@link FirstConnect}. */
 	String SETUP_KEY = "featureSetup";
 	String ROSTER_KEY = "officerRosterSync";
 	/** When old PBs were last sent: "date|rsn|hash" (once a day at most). */
@@ -43,15 +43,12 @@ public interface DreamChasersClanConfig extends Config
 	@ConfigItem(
 		keyName = CONNECT_KEY,
 		name = "Connect to dream-chasers.cc",
-		description = TIP + "Lets this plugin talk to dream-chasers.cc. What it sends for you can be switched off in the Dream Chasers sidebar panel.<br><br>"
+		description = TIP + "Lets this plugin talk to dream-chasers.cc.<br><br>"
 			+ "It loads the clan's events, competition, Hall of Fame, tile packs, clan portrait and stream status, and signs you in with Discord. "
-			+ "Signing in sends your RSN, your clan's name and a scrambled (hashed) account id.<br><br>"
-			+ "Once you're signed in it also sends these, unless switched off, with your RSN, hashed account id and account type:<br>"
-			+ "- your personal bests, saved ones too<br>"
-			+ "- your new collection log slots, big drops and clan firsts, and clanmates' slots from clan chat. The clan's bot may post "
-			+ "the slots and drops worth 1M or more, and pets and other rare slots, in the clan's Discord with the RSN<br>"
-			+ "- your kill counts and XP during clan competitions, and when you log out<br><br>"
-			+ "Raid stats and the officers' roster sync stay off until you switch them on. Joining DRM Live and sending your character for the clan portrait and statue only happen when you press their buttons." + TIP_END,
+			+ "Signing in sends your RSN, your clan's name, the plugin's version and a scrambled (hashed) account id.<br><br>"
+			+ "Ticking this turns on no posting. Once you're signed in, the Dream Chasers sidebar panel asks whether to post your personal bests, "
+			+ "collection log slots (and clanmates' seen in clan chat) and live KC and XP. Each has its own switch there.<br><br>"
+			+ "Raid stats and the officers' roster sync have their own switches in the panel too, off until you switch them on. Joining DRM Live and sending your character for the clan portrait and statue only happen when you press their buttons." + TIP_END,
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
 		position = 0
 	)
